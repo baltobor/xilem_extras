@@ -17,7 +17,7 @@ use super::Keyed;
 /// # Example
 ///
 /// ```
-/// use xilem_extras::{Keyed, TreeNode};
+/// use xilem_extras::xilem::traits::{Keyed, TreeNode};
 ///
 /// struct FileNode {
 ///     path: String,

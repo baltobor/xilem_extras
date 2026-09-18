@@ -134,7 +134,7 @@ impl ColumnBuilder {
 /// # Example
 ///
 /// ```
-/// use xilem_extras::{column, Alignment};
+/// use xilem_extras::xilem::table::{column, Alignment};
 ///
 /// let name_col = column("name", "Name")
 ///     .flex(2.0)

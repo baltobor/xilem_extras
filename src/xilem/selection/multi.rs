@@ -20,7 +20,8 @@ use std::hash::Hash;
 /// # Example
 ///
 /// ```
-/// use xilem_extras::{MultiSelection, SelectionState, SelectionModifiers};
+/// use xilem_extras::xilem::selection::MultiSelection;
+/// use xilem_extras::xilem::traits::{SelectionModifiers, SelectionState};
 ///
 /// let mut selection = MultiSelection::<u64>::new();
 ///

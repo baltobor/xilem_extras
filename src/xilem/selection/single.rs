@@ -16,7 +16,8 @@ use std::hash::Hash;
 /// # Example
 ///
 /// ```
-/// use xilem_extras::{SingleSelection, SelectionState, SelectionModifiers};
+/// use xilem_extras::xilem::selection::SingleSelection;
+/// use xilem_extras::xilem::traits::{SelectionModifiers, SelectionState};
 ///
 /// let mut selection = SingleSelection::<u64>::new();
 ///

@@ -15,7 +15,7 @@ use super::Keyed;
 /// # Example
 ///
 /// ```
-/// use xilem_extras::{Keyed, ListItem};
+/// use xilem_extras::xilem::traits::{Keyed, ListItem};
 ///
 /// struct Contact {
 ///     id: u64,

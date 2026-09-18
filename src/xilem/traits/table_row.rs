@@ -104,7 +104,7 @@ where
 /// # Example
 ///
 /// ```
-/// use xilem_extras::{Keyed, TableRow, CellValue};
+/// use xilem_extras::xilem::traits::{CellValue, Keyed, TableRow};
 ///
 /// struct Employee {
 ///     id: u64,

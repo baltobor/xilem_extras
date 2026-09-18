@@ -18,7 +18,7 @@ use crate::xilem::traits::TreeNode;
 /// # Example
 ///
 /// ```
-/// use xilem_extras::ExpansionState;
+/// use xilem_extras::xilem::tree::ExpansionState;
 ///
 /// let mut expansion = ExpansionState::<String>::new();
 ///

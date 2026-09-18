@@ -91,7 +91,8 @@ impl SelectionModifiers {
 /// # Example
 ///
 /// ```
-/// use xilem_extras::{SelectionState, SelectionModifiers, SingleSelection};
+/// use xilem_extras::xilem::selection::SingleSelection;
+/// use xilem_extras::xilem::traits::{SelectionModifiers, SelectionState};
 ///
 /// let mut selection = SingleSelection::<u64>::new();
 /// selection.select(42, SelectionModifiers::NONE);

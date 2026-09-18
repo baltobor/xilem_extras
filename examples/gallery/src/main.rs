@@ -683,7 +683,7 @@ fn build_native_menu() -> Menu {
 
 /// Application wrapper for external event loop with muda integration
 struct GalleryApp {
-    masonry_state: MasonryState<'static>,
+    masonry_state: MasonryState,
     app_driver: Box<dyn AppDriver>,
     #[cfg(not(target_os = "linux"))]
     _menu_bar: Menu,

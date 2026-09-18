@@ -21,7 +21,7 @@ use std::hash::Hash;
 /// # Example
 ///
 /// ```
-/// use xilem_extras::Keyed;
+/// use xilem_extras::xilem::traits::Keyed;
 ///
 /// struct User {
 ///     id: u64,

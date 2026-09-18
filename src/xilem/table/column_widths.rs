@@ -28,7 +28,7 @@ impl ColumnWidths {
     /// # Example
     ///
     /// ```
-    /// use xilem_extras::ColumnWidths;
+    /// use xilem_extras::xilem::table::ColumnWidths;
     ///
     /// let widths = ColumnWidths::from_columns(&[
     ///     ("name", 120.0),

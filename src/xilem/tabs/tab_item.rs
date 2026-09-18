@@ -14,7 +14,7 @@
 /// # Example
 ///
 /// ```
-/// use xilem_extras::tabs::TabItem;
+/// use xilem_extras::xilem::tabs::TabItem;
 ///
 /// struct DocumentTab {
 ///     name: String,
