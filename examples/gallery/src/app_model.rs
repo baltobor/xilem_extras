@@ -8,8 +8,6 @@
 //! Application model for the gallery example.
 
 use chrono::NaiveDate;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
 use xilem_extras::locale::CalendarLocale;
 use xilem_extras::masonry::table::ColumnResizeMode;
 use xilem_extras::xilem::selection::{MultiSelection, SingleSelection};
@@ -20,29 +18,6 @@ use xilem_extras::xilem::tabs::SimpleTab;
 
 use crate::mock_data::{Contact, Cyclist, FileNode, Language};
 use crate::tabs_demo::{DemoTab, create_demo_tabs};
-
-// Channel for menu commands (macOS/Windows only)
-#[cfg(not(target_os = "linux"))]
-use std::sync::{Mutex, mpsc};
-
-/// Menu commands sent from the native menu bar to the application model.
-#[cfg(not(target_os = "linux"))]
-#[derive(Debug, Clone)]
-pub enum MenuCommand {
-    GotoPage(Page),
-    Undo,
-    Redo,
-    Cut,
-    Copy,
-    Paste,
-    ToggleDarkMode,
-    ToggleToolbar,
-    ZoomIn,
-    ZoomOut,
-    ZoomReset,
-    Documentation,
-    About,
-}
 
 /// Current demo page.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -61,6 +36,33 @@ pub enum Page {
     Chart,
     StockChart,
     Progress,
+}
+
+impl Page {
+    /// Every page with its menu command id and its title in the Examples menu.
+    pub const MENU: [(Self, &'static str, &'static str); 13] = [
+        (Self::Tree, "tree", "Tree Group"),
+        (Self::TreeView, "tree_view", "Tree View"),
+        (Self::List, "list", "List View"),
+        (Self::SectionedList, "sectioned_list", "Sectioned List"),
+        (Self::Table, "table", "Table (10k)"),
+        (Self::Tabs, "tabs", "Tabs"),
+        (Self::Menu, "menu", "Pulldown Menus"),
+        (Self::AppMenu, "app_menu", "App Menu Bar"),
+        (Self::Calendar, "calendar", "Calendar"),
+        (Self::Widgets, "widgets", "Widgets"),
+        (Self::Progress, "progress", "Progress"),
+        (Self::Chart, "chart", "Chart"),
+        (Self::StockChart, "stock_chart", "Stock Chart"),
+    ];
+
+    /// The page a menu command id navigates to.
+    pub fn from_menu_id(id: &str) -> Option<Self> {
+        Self::MENU
+            .iter()
+            .find(|(_, page_id, _)| *page_id == id)
+            .map(|(page, _, _)| *page)
+    }
 }
 
 /// Application state.
@@ -150,18 +152,11 @@ pub struct AppModel {
     pub stock_chart_mode: usize,
     pub stock_chart_hover: Option<(String, f64)>,
 
-    // Menu command channel (macOS/Windows only)
-    #[cfg(not(target_os = "linux"))]
-    pub menu_command_rx: Option<Arc<Mutex<mpsc::Receiver<MenuCommand>>>>,
-
     // Window ID for xilem window management
     pub main_window_id: masonry_winit::app::WindowId,
 
     // App lifecycle
     pub app_running: bool,
-
-    /// Background activity flag - when true, the ticker task triggers re-renders.
-    pub bg_active: Arc<AtomicBool>,
 }
 
 /// Find the node's `name` field by `path`. Used to seed the rename buffer.
@@ -275,16 +270,11 @@ impl AppModel {
             stock_chart_mode: 0,
             stock_chart_hover: None,
 
-            // Menu command channel (set by main)
-            #[cfg(not(target_os = "linux"))]
-            menu_command_rx: None,
-
             // Window ID
             main_window_id: masonry_winit::app::WindowId::next(),
 
             // App lifecycle
             app_running: true,
-            bg_active: Arc::new(AtomicBool::new(false)),
         }
     }
 
@@ -372,44 +362,33 @@ impl AppModel {
         }
     }
 
-    /// Poll and process menu commands from the native menu bar (macOS/Windows).
-    #[cfg(not(target_os = "linux"))]
-    pub fn poll_menu_commands(&mut self) {
-        let commands: Vec<MenuCommand> = {
-            let Some(rx_arc) = &self.menu_command_rx else {
-                return;
-            };
-            let Ok(rx) = rx_arc.lock() else {
-                return;
-            };
-            rx.try_iter().collect()
-        };
-
-        for cmd in commands {
-            match cmd {
-                MenuCommand::GotoPage(page) => self.page = page,
-                MenuCommand::Undo => self.menu_last_action = "Edit > Undo".to_string(),
-                MenuCommand::Redo => self.menu_last_action = "Edit > Redo".to_string(),
-                MenuCommand::Cut => self.menu_last_action = "Edit > Cut".to_string(),
-                MenuCommand::Copy => self.menu_last_action = "Edit > Copy".to_string(),
-                MenuCommand::Paste => self.menu_last_action = "Edit > Paste".to_string(),
-                MenuCommand::ToggleDarkMode => {
-                    self.dark_mode = !self.dark_mode;
-                    self.menu_last_action = format!("Dark Mode: {}", self.dark_mode);
-                }
-                MenuCommand::ToggleToolbar => {
-                    self.show_toolbar = !self.show_toolbar;
-                    self.menu_last_action = format!("Show Toolbar: {}", self.show_toolbar);
-                }
-                MenuCommand::ZoomIn => self.menu_last_action = "View > Zoom In".to_string(),
-                MenuCommand::ZoomOut => self.menu_last_action = "View > Zoom Out".to_string(),
-                MenuCommand::ZoomReset => self.menu_last_action = "View > Reset Zoom".to_string(),
-                MenuCommand::Documentation => {
-                    self.menu_last_action = "Help > Documentation".to_string()
-                }
-                MenuCommand::About => self.menu_last_action = "Help > About".to_string(),
-            }
+    /// Handles a command chosen in the menu bar, by click or shortcut.
+    pub fn handle_menu_command(&mut self, id: &str) {
+        if let Some(page) = Page::from_menu_id(id) {
+            self.page = page;
+            return;
         }
+        self.menu_last_action = match id {
+            "undo" => "Edit > Undo".to_string(),
+            "redo" => "Edit > Redo".to_string(),
+            "cut" => "Edit > Cut".to_string(),
+            "copy" => "Edit > Copy".to_string(),
+            "paste" => "Edit > Paste".to_string(),
+            "dark_mode" => {
+                self.dark_mode = !self.dark_mode;
+                format!("Dark Mode: {}", self.dark_mode)
+            }
+            "show_toolbar" => {
+                self.show_toolbar = !self.show_toolbar;
+                format!("Show Toolbar: {}", self.show_toolbar)
+            }
+            "zoom_in" => "View > Zoom In".to_string(),
+            "zoom_out" => "View > Zoom Out".to_string(),
+            "zoom_reset" => "View > Reset Zoom".to_string(),
+            "documentation" => "Help > Documentation".to_string(),
+            "about" => "Help > About".to_string(),
+            other => format!("Unknown command: {other}"),
+        };
     }
 }
 

@@ -16,7 +16,7 @@ rust-logos = []
 [[example]]
 name = "gallery"
 path = "examples/gallery/src/main.rs"
-required-features = ["rust-logos", "app-menu"]
+required-features = ["rust-logos"]
 
 [dependencies]
 xilem = { git = "https://github.com/linebender/xilem", branch = "main" }
@@ -33,5 +33,6 @@ dark-light = "2.0"
 muda = { version = "0.17", optional = true }
 
 [dev-dependencies]
+masonry = { git = "https://github.com/linebender/xilem", branch = "main", features = ["testing"] }
 tokio = { version = "1", features = ["rt-multi-thread", "time"] }
 imaging_vello = "0.0.3"

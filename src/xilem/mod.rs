@@ -14,6 +14,7 @@ pub mod dropdown_select;
 pub mod form;
 pub mod list;
 pub mod menu_button;
+pub mod menu_host;
 pub mod menu_items;
 pub mod progress;
 pub mod selection;

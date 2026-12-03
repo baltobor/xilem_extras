@@ -8,6 +8,7 @@ pub mod dropdown_select;
 pub mod flow_direction;
 pub mod list;
 pub mod menu_button;
+pub mod menu_host;
 pub mod progress;
 pub mod sheet;
 pub mod stock_chart;
