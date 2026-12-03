@@ -34,14 +34,14 @@ use std::time::Duration;
 use xilem::core::fork;
 use xilem::masonry::peniko::Color;
 use xilem::style::Style;
-use xilem::view::{CrossAxisAlignment, button, flex_col, flex_row, label, split, task_raw, zstack};
+use xilem::view::{CrossAxisAlignment, button, flex_col, label, split, task_raw, zstack};
 use xilem::{EventLoop, WidgetView, WindowView, Xilem, window};
 
 // External event loop support
 use masonry_winit::app::{AppDriver, MasonryState, MasonryUserEvent};
 use xilem::winit::application::ApplicationHandler;
 use xilem::winit::event::{DeviceEvent, DeviceId, StartCause, WindowEvent};
-use xilem::winit::event_loop::ActiveEventLoop;
+use xilem::winit::event_loop::{ActiveEventLoop, ControlFlow};
 use xilem::winit::window::WindowId as WinitWindowId;
 
 use app_model::{AppModel, Page};
@@ -749,6 +749,9 @@ impl ApplicationHandler<MasonryUserEvent> for GalleryApp {
         }
 
         self.masonry_state.handle_about_to_wait(event_loop);
+        // Wake up for widget timers (e.g. animations) the same way masonry_winit's runner does.
+        let wakeup = self.masonry_state.next_timer_wakeup();
+        event_loop.set_control_flow(wakeup.map_or(ControlFlow::Wait, ControlFlow::WaitUntil));
     }
 
     fn window_event(
@@ -785,7 +788,8 @@ impl ApplicationHandler<MasonryUserEvent> for GalleryApp {
     }
 
     fn new_events(&mut self, event_loop: &ActiveEventLoop, cause: StartCause) {
-        self.masonry_state.handle_new_events(event_loop, cause);
+        self.masonry_state
+            .handle_new_events(event_loop, cause, self.app_driver.as_mut());
     }
 
     fn exiting(&mut self, event_loop: &ActiveEventLoop) {
@@ -866,8 +870,12 @@ fn main() {
         xilem.into_driver_and_windows(move |event| proxy.send_event(event).map_err(|err| err.0));
 
     // Create masonry state
-    let masonry_state =
-        MasonryState::new(event_loop.create_proxy(), windows, default_property_set());
+    let masonry_state = MasonryState::new::<imaging_vello::VelloRenderer>(
+        event_loop.create_proxy(),
+        event_loop.owned_display_handle(),
+        windows,
+        default_property_set(),
+    );
 
     // Create and run the app
     let mut app = GalleryApp {

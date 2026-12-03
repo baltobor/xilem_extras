@@ -5457,6 +5457,7 @@ version = "0.1.3"
 dependencies = [
  "chrono",
  "dark-light",
+ "imaging_vello",
  "masonry",
  "masonry_winit",
  "muda",

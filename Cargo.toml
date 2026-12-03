@@ -34,3 +34,4 @@ muda = { version = "0.17", optional = true }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["rt-multi-thread", "time"] }
+imaging_vello = "0.0.3"
