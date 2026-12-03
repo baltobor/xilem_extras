@@ -278,6 +278,7 @@ impl<State: 'static, Action: 'static> MudaMenuBar<State, Action> {
 ///     }
 /// }
 /// ```
+#[deprecated(note = "the old menu system is replaced by `xilem_extras::xilem::menu_host`")]
 pub fn build_muda_menu<State, Action>(
     builder: &MenuBarBuilder<State, Action>,
     state: &State,

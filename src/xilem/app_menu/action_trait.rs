@@ -47,6 +47,7 @@ use super::shortcut::Shortcut;
 ///     }
 /// }
 /// ```
+#[deprecated(note = "the old menu system is replaced by `xilem_extras::xilem::menu_host`")]
 pub trait MenuActionTrait: Copy + Send + Sync + 'static {
     /// Display label for this action (shown in menu).
     fn label(&self) -> &'static str;

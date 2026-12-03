@@ -5,6 +5,9 @@
 //! Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
 //! (compatible with the Xilem licence).
 
+//! **Deprecated:** replaced by [`menu_host`](crate::xilem::menu_host), a masonry-drawn
+//! menu bar wrapped around the app content. Kept until the apps using it have moved.
+//!
 //! Unified application menu bar for xilem.
 //!
 //! This module provides a single declarative API for defining application menus that:
@@ -42,6 +45,8 @@
 //!     )
 //! }
 //! ```
+
+#![allow(deprecated)]
 
 mod action_trait;
 mod builder;

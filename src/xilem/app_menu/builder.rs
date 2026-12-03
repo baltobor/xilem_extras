@@ -15,6 +15,7 @@ use super::action_trait::MenuActionTrait;
 use super::shortcut::Shortcut;
 
 /// Builder for the application menu bar.
+#[deprecated(note = "the old menu system is replaced by `xilem_extras::xilem::menu_host`")]
 pub struct MenuBarBuilder<State, Action> {
     pub(crate) menus: Vec<MenuBuilder<State, Action>>,
 }

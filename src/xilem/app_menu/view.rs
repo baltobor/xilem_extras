@@ -61,6 +61,7 @@ const MENU_PADDING_H: f64 = 10.0;
 ///     menu_item("Quit", |s| s.quit()),
 /// ))
 /// ```
+#[deprecated(note = "the old menu system is replaced by `xilem_extras::xilem::menu_host`")]
 pub fn app_menu_bar<State, Action, F>(builder: F) -> MenuBarBuilder<State, Action>
 where
     State: 'static,
@@ -129,6 +130,7 @@ impl<State, Action> AppMenuBarView<State, Action> {
 ///     )
 /// }
 /// ```
+#[deprecated(note = "the old menu system is replaced by `xilem_extras::xilem::menu_host`")]
 pub fn with_app_menu<State, Action, F, V>(
     menu_builder: F,
     content: V,

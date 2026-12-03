@@ -114,6 +114,7 @@ impl Default for PulldownMenuBarStyle {
 ///
 /// let menu_bar = pulldown_menu_bar(menus, handle_menu_action, PulldownMenuBarStyle::default());
 /// ```
+#[deprecated(note = "the old menu system is replaced by `xilem_extras::xilem::menu_host`")]
 pub fn pulldown_menu_bar<State, Action, A>(
     builder: MenuBarBuilder<State, Action>,
     handler: fn(&mut State, A),

@@ -10,7 +10,6 @@
 //! The menu bar is xilem_extras' `menu_host`: drawn in the window on every platform,
 //! wrapped around the gallery content.
 
-mod app_menu_demo;
 mod app_model;
 mod calendar_demo;
 mod chart_demo;
@@ -73,7 +72,7 @@ fn gallery_menu(model: &AppModel) -> MenuLayout {
     for (page, id, title) in Page::MENU {
         examples.push(LayoutItem::command(id, title).checked(model.page == page));
         // Groups: lists and tables, menus, the remaining widgets.
-        if matches!(page, Page::Tabs | Page::AppMenu) {
+        if matches!(page, Page::Tabs | Page::Menu) {
             examples.push(LayoutItem::Separator);
         }
     }
@@ -190,7 +189,6 @@ fn app_logic(model: &mut AppModel) -> impl WidgetView<AppModel> + use<> {
             nav_button("Table", Page::Table, current_page, theme),
             nav_button("Tabs", Page::Tabs, current_page, theme),
             nav_button("Menu", Page::Menu, current_page, theme),
-            nav_button("App Menu", Page::AppMenu, current_page, theme),
             nav_button("Calendar", Page::Calendar, current_page, theme),
             nav_button("Widgets", Page::Widgets, current_page, theme),
             nav_button("Progress", Page::Progress, current_page, theme),
@@ -210,7 +208,6 @@ fn app_logic(model: &mut AppModel) -> impl WidgetView<AppModel> + use<> {
             Page::Table => table_demo::table_demo(model).boxed(),
             Page::Tabs => tabs_demo::tabs_demo(model).boxed(),
             Page::Menu => menu_demo::menu_demo(model).boxed(),
-            Page::AppMenu => app_menu_demo::app_menu_demo(model).boxed(),
             Page::Calendar => calendar_demo::calendar_demo(model).boxed(),
             Page::Widgets => widgets_demo::widgets_demo(model).boxed(),
             Page::Chart => chart_demo::chart_demo(model).boxed(),

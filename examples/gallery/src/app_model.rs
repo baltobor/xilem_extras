@@ -30,7 +30,6 @@ pub enum Page {
     Table,
     Tabs,
     Menu,
-    AppMenu,
     Calendar,
     Widgets,
     Chart,
@@ -40,7 +39,7 @@ pub enum Page {
 
 impl Page {
     /// Every page with its menu command id and its title in the Examples menu.
-    pub const MENU: [(Self, &'static str, &'static str); 13] = [
+    pub const MENU: [(Self, &'static str, &'static str); 12] = [
         (Self::Tree, "tree", "Tree Group"),
         (Self::TreeView, "tree_view", "Tree View"),
         (Self::List, "list", "List View"),
@@ -48,7 +47,6 @@ impl Page {
         (Self::Table, "table", "Table (10k)"),
         (Self::Tabs, "tabs", "Tabs"),
         (Self::Menu, "menu", "Pulldown Menus"),
-        (Self::AppMenu, "app_menu", "App Menu Bar"),
         (Self::Calendar, "calendar", "Calendar"),
         (Self::Widgets, "widgets", "Widgets"),
         (Self::Progress, "progress", "Progress"),
