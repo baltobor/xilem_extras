@@ -16,9 +16,9 @@ use xilem::masonry::imaging::Painter;
 
 use xilem::masonry::core::keyboard::{Key, NamedKey};
 use xilem::masonry::core::{
-    AccessCtx, AccessEvent, ChildrenIds, EventCtx, LayerType, LayoutCtx, MeasureCtx, NewWidget,
-    PaintCtx, PointerButtonEvent, PointerEvent, PropertiesMut, PropertiesRef, RegisterCtx,
-    TextEvent, Update, UpdateCtx, Widget, WidgetId, WidgetMut, WidgetPod,
+    AccessCtx, AccessEvent, ChildrenIds, EventCtx, LayoutCtx, MeasureCtx, NewWidget, PaintCtx,
+    PointerButtonEvent, PointerEvent, PropertiesMut, PropertiesRef, RegisterCtx, SubwindowId,
+    SubwindowType, TextEvent, Update, UpdateCtx, Widget, WidgetId, WidgetMut, WidgetPod,
 };
 use xilem::masonry::kurbo::{Axis, Point, Size, Vec2};
 use xilem::masonry::layout::{LayoutSize, LenReq, Length, SizeDef};
@@ -105,7 +105,7 @@ impl MenuItemData {
 ///
 /// This follows the same pattern as masonry's `Selector` widget: on click it
 /// spawns a [`MenuDropdown`] layer positioned below itself. The dropdown
-/// dismisses on click-outside (via the [`Layer`] trait) or when an item is
+/// dismisses on click-outside (via the [`Subwindow`] trait) or when an item is
 /// selected.
 pub struct MenuButton {
     /// The label shown on the button (e.g. "File", "View").
@@ -113,7 +113,7 @@ pub struct MenuButton {
     /// Menu item data including submenus.
     items: Vec<MenuItemData>,
     /// Tracked layer id so we can toggle/remove it.
-    pub(crate) menu_layer_id: Option<WidgetId>,
+    pub(crate) menu_layer_id: Option<SubwindowId>,
 }
 
 impl MenuButton {
@@ -155,7 +155,7 @@ impl MenuButton {
 
     fn toggle_layer(&mut self, ctx: &mut EventCtx<'_>) {
         if let Some(id) = self.menu_layer_id {
-            ctx.remove_layer(id);
+            ctx.remove_subwindow(id);
             self.menu_layer_id = None;
             *ACTIVE_MENU_BUTTON.lock().unwrap() = None;
             return;
@@ -176,8 +176,8 @@ impl MenuButton {
 
         let menu = Self::build_dropdown(ctx.widget_id(), &self.items);
 
-        ctx.create_layer(
-            LayerType::Other,
+        ctx.create_subwindow(
+            SubwindowType::Other,
             NewWidget::new(menu),
             ctx.to_window(Point::ORIGIN) + Vec2::new(0., ctx.border_box().size().height),
         );

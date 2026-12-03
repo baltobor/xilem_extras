@@ -14,9 +14,10 @@ use xilem::masonry::kurbo::{Rect, RoundedRect, Stroke};
 use xilem::masonry::peniko::Color;
 
 use xilem::masonry::core::{
-    AccessCtx, AccessEvent, ChildrenIds, ComposeCtx, EventCtx, Layer, LayoutCtx, MeasureCtx,
-    NewWidget, NoAction, PaintCtx, PointerButton, PointerButtonEvent, PointerEvent, PropertiesMut,
-    PropertiesRef, RegisterCtx, TextEvent, Update, UpdateCtx, Widget, WidgetId, WidgetPod,
+    AccessCtx, AccessEvent, ChildrenIds, ComposeCtx, EventCtx, LayoutCtx, MeasureCtx, NewWidget,
+    NoAction, PaintCtx, PointerButton, PointerButtonEvent, PointerEvent, PropertiesMut,
+    PropertiesRef, RegisterCtx, Subwindow, TextEvent, Update, UpdateCtx, Widget, WidgetId,
+    WidgetPod,
 };
 use xilem::masonry::kurbo::{Axis, Point, Size};
 use xilem::masonry::layout::{LayoutSize, LenReq, Length, SizeDef};
@@ -31,7 +32,7 @@ const BORDER_COLOR: Color = Color::from_rgba8(0x50, 0x4E, 0x4A, 0xFF);
 
 /// A floating dropdown layer for context menus.
 ///
-/// Implements [`Layer`] to capture pointer events and dismiss on
+/// Implements [`Subwindow`] to capture pointer events and dismiss on
 /// click-outside. When an item is clicked, it submits a [`ContextMenuAction`]
 /// on behalf of the creator widget and removes itself.
 pub struct ContextMenuDropdown {
@@ -85,7 +86,7 @@ impl Widget for ContextMenuDropdown {
             ..
         }) = event
         {
-            let self_id = ctx.widget_id();
+            let self_id = ctx.subwindow_id();
             let clicked_id = ctx.target();
 
             let index = self
@@ -99,7 +100,9 @@ impl Widget for ContextMenuDropdown {
                     ctx_menu
                         .ctx
                         .submit_action::<ContextMenuAction>(ContextMenuAction::ItemSelected(index));
-                    ctx_menu.ctx.remove_layer(self_id);
+                    if let Some(id) = self_id {
+                        ctx_menu.ctx.remove_subwindow(id);
+                    }
                     ctx_menu.widget.menu_layer_id = None;
                 });
             }
@@ -113,7 +116,9 @@ impl Widget for ContextMenuDropdown {
         event: &TextEvent,
     ) {
         if let TextEvent::WindowFocusChange(false) = event {
-            ctx.remove_layer(ctx.widget_id());
+            if let Some(id) = ctx.subwindow_id() {
+                ctx.remove_subwindow(id);
+            }
         }
     }
 
@@ -127,10 +132,10 @@ impl Widget for ContextMenuDropdown {
 
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
         if let Update::WidgetAdded = event {
-            let id = ctx.widget_id();
+            let id = ctx.subwindow_id();
             ctx.mutate_later(self.creator, move |mut ctx_menu| {
                 let ctx_menu = ctx_menu.downcast::<ContextMenuWidget>();
-                ctx_menu.widget.menu_layer_id = Some(id);
+                ctx_menu.widget.menu_layer_id = id;
             });
         }
     }
@@ -257,7 +262,7 @@ impl Widget for ContextMenuDropdown {
         self.children.iter().map(|child| child.id()).collect()
     }
 
-    fn as_layer(&mut self) -> Option<&mut dyn Layer> {
+    fn as_subwindow(&mut self) -> Option<&mut dyn Subwindow> {
         Some(self)
     }
 
@@ -266,7 +271,7 @@ impl Widget for ContextMenuDropdown {
     }
 }
 
-impl Layer for ContextMenuDropdown {
+impl Subwindow for ContextMenuDropdown {
     fn capture_pointer_event(
         &mut self,
         ctx: &mut EventCtx<'_>,
@@ -283,7 +288,9 @@ impl Layer for ContextMenuDropdown {
         };
 
         if dismiss {
-            ctx.remove_layer(ctx.widget_id());
+            if let Some(id) = ctx.subwindow_id() {
+                ctx.remove_subwindow(id);
+            }
             ctx.mutate_later(self.creator, move |mut ctx_menu| {
                 let ctx_menu = ctx_menu.downcast::<ContextMenuWidget>();
                 ctx_menu.widget.menu_layer_id = None;

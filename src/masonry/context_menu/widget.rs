@@ -14,9 +14,10 @@ use xilem::masonry::accesskit::{Node, Role};
 use xilem::masonry::imaging::Painter;
 
 use xilem::masonry::core::{
-    AccessCtx, AccessEvent, ChildrenIds, EventCtx, LayerType, LayoutCtx, MeasureCtx, NewWidget,
-    PaintCtx, PointerButton, PointerButtonEvent, PointerEvent, PropertiesMut, PropertiesRef,
-    RegisterCtx, TextEvent, Update, UpdateCtx, Widget, WidgetId, WidgetMut, WidgetPod,
+    AccessCtx, AccessEvent, ChildrenIds, EventCtx, LayoutCtx, MeasureCtx, NewWidget, PaintCtx,
+    PointerButton, PointerButtonEvent, PointerEvent, PropertiesMut, PropertiesRef, RegisterCtx,
+    SubwindowId, SubwindowType, TextEvent, Update, UpdateCtx, Widget, WidgetId, WidgetMut,
+    WidgetPod,
 };
 use xilem::masonry::kurbo::{Axis, Point, Size};
 use xilem::masonry::layout::{LayoutSize, LenReq, Length, SizeDef};
@@ -41,7 +42,7 @@ pub struct ContextMenuWidget {
     /// Labels for each context menu item.
     items: Vec<String>,
     /// Tracked layer id so we can toggle/remove it.
-    pub(crate) menu_layer_id: Option<WidgetId>,
+    pub(crate) menu_layer_id: Option<SubwindowId>,
 }
 
 impl ContextMenuWidget {
@@ -60,7 +61,7 @@ impl ContextMenuWidget {
     fn show_context_menu(&mut self, ctx: &mut EventCtx<'_>, position: Point) {
         // Close existing menu if any
         if let Some(id) = self.menu_layer_id {
-            ctx.remove_layer(id);
+            ctx.remove_subwindow(id);
             self.menu_layer_id = None;
         }
 
@@ -76,7 +77,7 @@ impl ContextMenuWidget {
         }
 
         // Position at cursor
-        ctx.create_layer(LayerType::Other, NewWidget::new(menu), position);
+        ctx.create_subwindow(SubwindowType::Other, NewWidget::new(menu), position);
     }
 }
 

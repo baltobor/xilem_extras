@@ -78,7 +78,7 @@ pub const DEFAULT_ROW_HEIGHT_HINT: f64 = 24.0;
 /// axis (e.g. force a horizontal-only tree), opt in with
 /// [`ScrollFocus::constrain_horizontal`] /
 /// [`ScrollFocus::constrain_vertical`].
-pub fn scroll_focus<Child, State, Action>(
+pub fn scroll_focus<Child, State, Action: 'static>(
     child: Child,
     target_y: Option<f64>,
     row_height: f64,

@@ -19,9 +19,9 @@ use xilem::masonry::peniko::Color;
 use xilem::masonry::core::StyleProperty;
 use xilem::masonry::core::keyboard::{Key, NamedKey};
 use xilem::masonry::core::{
-    AccessCtx, AccessEvent, ChildrenIds, EventCtx, LayerType, LayoutCtx, MeasureCtx, NewWidget,
-    PaintCtx, PointerButtonEvent, PointerEvent, PropertiesMut, PropertiesRef, RegisterCtx,
-    TextEvent, Update, UpdateCtx, Widget, WidgetId, WidgetMut, WidgetPod,
+    AccessCtx, AccessEvent, ChildrenIds, EventCtx, LayoutCtx, MeasureCtx, NewWidget, PaintCtx,
+    PointerButtonEvent, PointerEvent, PropertiesMut, PropertiesRef, RegisterCtx, SubwindowId,
+    SubwindowType, TextEvent, Update, UpdateCtx, Widget, WidgetId, WidgetMut, WidgetPod,
 };
 use xilem::masonry::kurbo::{Axis, Point, Size, Vec2};
 use xilem::masonry::layout::{LayoutSize, LenReq, Length, SizeDef};
@@ -58,7 +58,7 @@ pub struct DropdownSelect {
     /// Currently selected index.
     selected_index: usize,
     /// Tracked layer id for the dropdown.
-    pub(crate) dropdown_layer_id: Option<WidgetId>,
+    pub(crate) dropdown_layer_id: Option<SubwindowId>,
     /// Widget size.
     size: Size,
     /// Background color.
@@ -93,7 +93,7 @@ impl DropdownSelect {
 
     fn toggle_dropdown(&mut self, ctx: &mut EventCtx<'_>) {
         if let Some(id) = self.dropdown_layer_id {
-            ctx.remove_layer(id);
+            ctx.remove_subwindow(id);
             self.dropdown_layer_id = None;
             return;
         }
@@ -122,8 +122,8 @@ impl DropdownSelect {
             widget_h
         };
 
-        ctx.create_layer(
-            LayerType::Other,
+        ctx.create_subwindow(
+            SubwindowType::Other,
             NewWidget::new(dropdown),
             widget_origin + Vec2::new(0., y_offset),
         );

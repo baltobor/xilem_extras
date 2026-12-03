@@ -14,9 +14,10 @@ use xilem::masonry::kurbo::{Rect, RoundedRect, Stroke};
 use xilem::masonry::peniko::Color;
 
 use xilem::masonry::core::{
-    AccessCtx, AccessEvent, ChildrenIds, ComposeCtx, EventCtx, Layer, LayoutCtx, MeasureCtx,
-    NewWidget, NoAction, PaintCtx, PointerButton, PointerButtonEvent, PointerEvent, PropertiesMut,
-    PropertiesRef, RegisterCtx, TextEvent, Update, UpdateCtx, Widget, WidgetId, WidgetPod,
+    AccessCtx, AccessEvent, ChildrenIds, ComposeCtx, EventCtx, LayoutCtx, MeasureCtx, NewWidget,
+    NoAction, PaintCtx, PointerButton, PointerButtonEvent, PointerEvent, PropertiesMut,
+    PropertiesRef, RegisterCtx, Subwindow, TextEvent, Update, UpdateCtx, Widget, WidgetId,
+    WidgetPod,
 };
 use xilem::masonry::kurbo::{Axis, Point, Size};
 use xilem::masonry::layout::{LayoutSize, LenDef, LenReq, Length, SizeDef};
@@ -31,7 +32,7 @@ const BORDER_COLOR: Color = Color::from_rgba8(0x50, 0x4E, 0x4A, 0xFF);
 
 /// A floating dropdown layer spawned by a [`DropdownSelect`].
 ///
-/// Implements [`Layer`] to capture pointer events and dismiss on
+/// Implements [`Subwindow`] to capture pointer events and dismiss on
 /// click-outside. When an option is clicked, it submits a [`DropdownSelectAction`]
 /// action on behalf of the creator widget and removes itself.
 pub struct SelectDropdown {
@@ -102,7 +103,7 @@ impl Widget for SelectDropdown {
             ..
         }) = event
         {
-            let self_id = ctx.widget_id();
+            let self_id = ctx.subwindow_id();
             let clicked_id = ctx.target();
 
             let index = self
@@ -120,7 +121,9 @@ impl Widget for SelectDropdown {
                             value,
                             index,
                         });
-                    select.ctx.remove_layer(self_id);
+                    if let Some(id) = self_id {
+                        select.ctx.remove_subwindow(id);
+                    }
                     select.widget.dropdown_layer_id = None;
                 });
             }
@@ -134,7 +137,9 @@ impl Widget for SelectDropdown {
         event: &TextEvent,
     ) {
         if let TextEvent::WindowFocusChange(false) = event {
-            ctx.remove_layer(ctx.widget_id());
+            if let Some(id) = ctx.subwindow_id() {
+                ctx.remove_subwindow(id);
+            }
         }
     }
 
@@ -148,10 +153,10 @@ impl Widget for SelectDropdown {
 
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
         if let Update::WidgetAdded = event {
-            let id = ctx.widget_id();
+            let id = ctx.subwindow_id();
             ctx.mutate_later(self.creator, move |mut select| {
                 let select = select.downcast::<DropdownSelect>();
-                select.widget.dropdown_layer_id = Some(id);
+                select.widget.dropdown_layer_id = id;
             });
         }
     }
@@ -280,7 +285,7 @@ impl Widget for SelectDropdown {
         self.children.iter().map(|child| child.id()).collect()
     }
 
-    fn as_layer(&mut self) -> Option<&mut dyn Layer> {
+    fn as_subwindow(&mut self) -> Option<&mut dyn Subwindow> {
         Some(self)
     }
 
@@ -289,7 +294,7 @@ impl Widget for SelectDropdown {
     }
 }
 
-impl Layer for SelectDropdown {
+impl Subwindow for SelectDropdown {
     fn capture_pointer_event(
         &mut self,
         ctx: &mut EventCtx<'_>,
@@ -306,7 +311,9 @@ impl Layer for SelectDropdown {
         };
 
         if dismiss {
-            ctx.remove_layer(ctx.widget_id());
+            if let Some(id) = ctx.subwindow_id() {
+                ctx.remove_subwindow(id);
+            }
             ctx.mutate_later(self.creator, move |mut select| {
                 let select = select.downcast::<DropdownSelect>();
                 select.widget.dropdown_layer_id = None;

@@ -14,10 +14,10 @@ use xilem::masonry::kurbo::{Rect, RoundedRect, Stroke};
 use xilem::masonry::peniko::Color;
 
 use xilem::masonry::core::{
-    AccessCtx, AccessEvent, ChildrenIds, ComposeCtx, EventCtx, Layer, LayerType, LayoutCtx,
-    MeasureCtx, NewWidget, NoAction, PaintCtx, PointerButton, PointerButtonEvent, PointerEvent,
-    PropertiesMut, PropertiesRef, RegisterCtx, TextEvent, Update, UpdateCtx, Widget, WidgetId,
-    WidgetPod,
+    AccessCtx, AccessEvent, ChildrenIds, ComposeCtx, EventCtx, LayoutCtx, MeasureCtx, NewWidget,
+    NoAction, PaintCtx, PointerButton, PointerButtonEvent, PointerEvent, PropertiesMut,
+    PropertiesRef, RegisterCtx, Subwindow, SubwindowId, SubwindowType, TextEvent, Update,
+    UpdateCtx, Widget, WidgetId, WidgetPod,
 };
 use xilem::masonry::kurbo::{Axis, Point, Size};
 use xilem::masonry::layout::{LayoutSize, LenDef, LenReq, Length, SizeDef};
@@ -32,7 +32,7 @@ const BORDER_COLOR: Color = Color::from_rgba8(0x50, 0x4E, 0x4A, 0xFF);
 
 /// A floating dropdown layer spawned by a [`MenuButton`].
 ///
-/// Implements [`Layer`] to capture pointer events and dismiss on
+/// Implements [`Subwindow`] to capture pointer events and dismiss on
 /// click-outside. When an item is clicked, it submits a [`MenuButtonPress`]
 /// action on behalf of the creator widget and removes itself.
 pub struct MenuDropdown {
@@ -43,7 +43,7 @@ pub struct MenuDropdown {
     /// Index of the currently hovered submenu item.
     pub(crate) hovered_submenu_index: Option<usize>,
     /// Widget ID of the currently open submenu layer.
-    pub(crate) submenu_layer_id: Option<WidgetId>,
+    pub(crate) submenu_layer_id: Option<SubwindowId>,
     /// Stored child sizes/positions for submenu placement.
     child_rects: Vec<(Point, Size)>,
     bg_color: Color,
@@ -150,7 +150,7 @@ impl Widget for MenuDropdown {
                 button: None | Some(PointerButton::Primary),
                 ..
             }) => {
-                let self_id = ctx.widget_id();
+                let self_id = ctx.subwindow_id();
                 let clicked_id = ctx.target();
 
                 let index = self
@@ -173,7 +173,9 @@ impl Widget for MenuDropdown {
                                 index,
                                 child_index: None,
                             });
-                        menu_btn.ctx.remove_layer(self_id);
+                        if let Some(id) = self_id {
+                            menu_btn.ctx.remove_subwindow(id);
+                        }
                         menu_btn.widget.menu_layer_id = None;
                     });
                 }
@@ -201,7 +203,7 @@ impl Widget for MenuDropdown {
                     // moving toward the submenu popup).
                     if hovering_any_child {
                         if let Some(old_layer_id) = self.submenu_layer_id.take() {
-                            ctx.remove_layer(old_layer_id);
+                            ctx.remove_subwindow(old_layer_id);
                         }
                     }
 
@@ -209,18 +211,19 @@ impl Widget for MenuDropdown {
                     if let Some(idx) = new_hovered {
                         if let Some(Some(children)) = self.submenu_data.get(idx) {
                             if let Some((origin, _size)) = self.child_rects.get(idx) {
-                                let submenu = Self::build_submenu(
+                                let mut submenu = Self::build_submenu(
                                     ctx.widget_id(),
                                     self.creator,
                                     idx,
                                     children,
                                 );
+                                submenu.menu_dropdown_subwindow = ctx.subwindow_id();
                                 let submenu_pos = ctx.to_window(Point::ORIGIN)
                                     + Point::new(ctx.border_box().size().width + 4.0, origin.y)
                                         .to_vec2();
 
-                                ctx.create_layer(
-                                    LayerType::Other,
+                                ctx.create_subwindow(
+                                    SubwindowType::Other,
                                     NewWidget::new(submenu),
                                     submenu_pos,
                                 );
@@ -259,10 +262,10 @@ impl Widget for MenuDropdown {
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
         if let Update::WidgetAdded = event {
             // Register this dropdown's layer ID with the parent MenuButton
-            let id = ctx.widget_id();
+            let id = ctx.subwindow_id();
             ctx.mutate_later(self.creator, move |mut menu_btn| {
                 let menu_btn = menu_btn.downcast::<MenuButton>();
-                menu_btn.widget.menu_layer_id = Some(id);
+                menu_btn.widget.menu_layer_id = id;
             });
         }
     }
@@ -391,7 +394,7 @@ impl Widget for MenuDropdown {
         self.children.iter().map(|child| child.id()).collect()
     }
 
-    fn as_layer(&mut self) -> Option<&mut dyn Layer> {
+    fn as_subwindow(&mut self) -> Option<&mut dyn Subwindow> {
         Some(self)
     }
 
@@ -400,7 +403,7 @@ impl Widget for MenuDropdown {
     }
 }
 
-impl Layer for MenuDropdown {
+impl Subwindow for MenuDropdown {
     fn capture_pointer_event(
         &mut self,
         ctx: &mut EventCtx<'_>,
@@ -430,9 +433,11 @@ impl MenuDropdown {
     /// Dismiss this dropdown and any open submenu, and clear global tracking.
     fn dismiss(&mut self, ctx: &mut EventCtx<'_>) {
         if let Some(submenu_id) = self.submenu_layer_id.take() {
-            ctx.remove_layer(submenu_id);
+            ctx.remove_subwindow(submenu_id);
         }
-        ctx.remove_layer(ctx.widget_id());
+        if let Some(id) = ctx.subwindow_id() {
+            ctx.remove_subwindow(id);
+        }
         *super::widget::ACTIVE_MENU_BUTTON.lock().unwrap() = None;
         ctx.mutate_later(self.creator, move |mut menu_btn| {
             let menu_btn = menu_btn.downcast::<MenuButton>();
@@ -450,6 +455,8 @@ impl MenuDropdown {
 pub struct SubmenuDropdown {
     /// The parent `MenuDropdown`'s widget ID (registers submenu_layer_id with it).
     menu_dropdown_id: WidgetId,
+    /// The parent `MenuDropdown`'s subwindow ID (used to close it together with this submenu).
+    menu_dropdown_subwindow: Option<SubwindowId>,
     /// The grandparent `MenuButton`'s widget ID (used to dispatch the action).
     menu_button_id: WidgetId,
     /// Index of this submenu in the `MenuButton`'s entries list.
@@ -463,6 +470,7 @@ impl SubmenuDropdown {
     pub fn new(menu_dropdown_id: WidgetId, menu_button_id: WidgetId, parent_index: usize) -> Self {
         Self {
             menu_dropdown_id,
+            menu_dropdown_subwindow: None,
             menu_button_id,
             parent_index,
             children: Vec::new(),
@@ -491,7 +499,7 @@ impl Widget for SubmenuDropdown {
             ..
         }) = event
         {
-            let self_id = ctx.widget_id();
+            let self_id = ctx.subwindow_id();
             let clicked_id = ctx.target();
 
             let index = self
@@ -501,7 +509,7 @@ impl Widget for SubmenuDropdown {
 
             if let Some(child_index) = index {
                 let parent_index = self.parent_index;
-                let menu_dropdown_id = self.menu_dropdown_id;
+                let menu_dropdown_id = self.menu_dropdown_subwindow;
                 *super::widget::ACTIVE_MENU_BUTTON.lock().unwrap() = None;
                 ctx.mutate_later(self.menu_button_id, move |mut menu_btn| {
                     let mut menu_btn = menu_btn.downcast::<MenuButton>();
@@ -512,9 +520,13 @@ impl Widget for SubmenuDropdown {
                             child_index: Some(child_index),
                         });
                     // Close the submenu layer
-                    menu_btn.ctx.remove_layer(self_id);
+                    if let Some(id) = self_id {
+                        menu_btn.ctx.remove_subwindow(id);
+                    }
                     // Close the parent MenuDropdown layer
-                    menu_btn.ctx.remove_layer(menu_dropdown_id);
+                    if let Some(id) = menu_dropdown_id {
+                        menu_btn.ctx.remove_subwindow(id);
+                    }
                     menu_btn.widget.menu_layer_id = None;
                 });
             }
@@ -528,7 +540,9 @@ impl Widget for SubmenuDropdown {
         event: &TextEvent,
     ) {
         if let TextEvent::WindowFocusChange(false) = event {
-            ctx.remove_layer(ctx.widget_id());
+            if let Some(id) = ctx.subwindow_id() {
+                ctx.remove_subwindow(id);
+            }
         }
     }
 
@@ -543,10 +557,10 @@ impl Widget for SubmenuDropdown {
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
         if let Update::WidgetAdded = event {
             // Register this submenu's ID with the parent MenuDropdown so it can close us
-            let id = ctx.widget_id();
+            let id = ctx.subwindow_id();
             ctx.mutate_later(self.menu_dropdown_id, move |mut parent| {
                 let parent = parent.downcast::<MenuDropdown>();
-                parent.widget.submenu_layer_id = Some(id);
+                parent.widget.submenu_layer_id = id;
             });
         }
     }
@@ -670,7 +684,7 @@ impl Widget for SubmenuDropdown {
         self.children.iter().map(|child| child.id()).collect()
     }
 
-    fn as_layer(&mut self) -> Option<&mut dyn Layer> {
+    fn as_subwindow(&mut self) -> Option<&mut dyn Subwindow> {
         Some(self)
     }
 
@@ -679,7 +693,7 @@ impl Widget for SubmenuDropdown {
     }
 }
 
-impl Layer for SubmenuDropdown {
+impl Subwindow for SubmenuDropdown {
     fn capture_pointer_event(
         &mut self,
         ctx: &mut EventCtx<'_>,
@@ -688,20 +702,26 @@ impl Layer for SubmenuDropdown {
     ) {
         match event {
             PointerEvent::Cancel(..) => {
-                ctx.remove_layer(ctx.widget_id());
+                if let Some(id) = ctx.subwindow_id() {
+                    ctx.remove_subwindow(id);
+                }
             }
             PointerEvent::Down(PointerButtonEvent { state, .. }) => {
                 // Dismiss if clicking outside the submenu area
                 let local_pos = ctx.local_position(state.position);
                 if !ctx.border_box().size().to_rect().contains(local_pos) {
-                    let self_id = ctx.widget_id();
-                    let menu_dropdown_id = self.menu_dropdown_id;
+                    let self_id = ctx.subwindow_id();
+                    let menu_dropdown_id = self.menu_dropdown_subwindow;
                     let menu_button_id = self.menu_button_id;
-                    ctx.remove_layer(self_id);
+                    if let Some(id) = self_id {
+                        ctx.remove_subwindow(id);
+                    }
                     // Close the parent MenuDropdown too — the click is outside
                     // the submenu, and MenuDropdown skipped its own dismiss because
                     // this submenu was open.
-                    ctx.remove_layer(menu_dropdown_id);
+                    if let Some(id) = menu_dropdown_id {
+                        ctx.remove_subwindow(id);
+                    }
                     *super::widget::ACTIVE_MENU_BUTTON.lock().unwrap() = None;
                     ctx.mutate_later(menu_button_id, move |mut menu_btn| {
                         let menu_btn = menu_btn.downcast::<MenuButton>();
