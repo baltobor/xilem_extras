@@ -41,7 +41,7 @@ use xilem::winit::window::WindowId as WinitWindowId;
 
 use app_model::{AppModel, Page};
 use xilem_extras::xilem::components::row_button;
-use xilem_extras::xilem::menu_host::{LayoutItem, LayoutMenu, MenuLayout, Shortcut, menu_host};
+use xilem_extras::xilem::menu_host::{LayoutItem, LayoutMenu, MenuColors, MenuLayout, Shortcut, menu_host};
 use xilem_extras::xilem::sheet::sheet;
 use xilem_extras::xilem::theme::Theme;
 
@@ -236,6 +236,7 @@ fn app_logic(model: &mut AppModel) -> impl WidgetView<AppModel> + use<> {
     menu_host(gallery_menu(model), content_with_modal, |model: &mut AppModel, id: &str| {
         model.handle_menu_command(id);
     })
+    .colors(MenuColors::from_dark(model.dark_mode))
 }
 
 // --- MARK: GalleryApp

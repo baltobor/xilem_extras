@@ -15,7 +15,7 @@ use masonry::theme::default_property_set;
 use masonry::widgets::SizedBox;
 
 use super::shortcut::shortcut_of;
-use super::{MenuCommand, MenuHost};
+use super::{MenuColors, MenuCommand, MenuHost};
 
 fn command(id: &str, title: &str, shortcut: Option<Shortcut>, enabled: bool) -> LayoutItem {
     LayoutItem::Command {
@@ -208,4 +208,25 @@ fn hovering_a_submenu_opens_it_beside_its_row() {
         action.map(|(a, _)| a),
         Some(MenuCommand("recent:alpha".to_string()))
     );
+}
+
+#[test]
+fn switching_colours_closes_an_open_menu() {
+    let mut harness = harness();
+    let bar = content_rect(&harness).y0;
+    let first_row = Point::new(40., bar + 4. + bar / 2.);
+
+    click(&mut harness, Point::new(20., bar / 2.));
+    harness.edit_root_widget(|mut host| MenuHost::set_colors(&mut host, MenuColors::light()));
+    click(&mut harness, first_row);
+    assert!(
+        harness.pop_action::<MenuCommand>().is_none(),
+        "closed by the palette switch"
+    );
+
+    // The next menu opens normally in the new palette.
+    click(&mut harness, Point::new(20., bar / 2.));
+    click(&mut harness, first_row);
+    let action = harness.pop_action::<MenuCommand>();
+    assert_eq!(action.map(|(a, _)| a), Some(MenuCommand("new".to_string())));
 }

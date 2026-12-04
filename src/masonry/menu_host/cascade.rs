@@ -17,9 +17,9 @@ use masonry::core::{
 use masonry::imaging::Painter;
 use masonry::kurbo::{Axis, Point, Rect, Size, Stroke};
 use masonry::layout::{LayoutSize, LenReq, Length, SizeDef};
-use masonry::theme;
 use tracing::{Span, trace_span};
 
+use super::colors::MenuColors;
 use super::host::MenuHost;
 use super::row::{MenuRow, RowKind};
 
@@ -38,10 +38,15 @@ struct Panel {
 }
 
 impl Panel {
-    fn new(items: &[LayoutItem], platform: PlatformKind, opened_from: Option<usize>) -> Self {
+    fn new(
+        items: &[LayoutItem],
+        platform: PlatformKind,
+        colors: MenuColors,
+        opened_from: Option<usize>,
+    ) -> Self {
         let rows: Vec<MenuRow> = items
             .iter()
-            .filter_map(|item| MenuRow::new(item, platform))
+            .filter_map(|item| MenuRow::new(item, platform, colors))
             .collect();
         Self {
             kinds: rows.iter().map(|row| row.kind.clone()).collect(),
@@ -60,6 +65,7 @@ pub(crate) struct MenuCascade {
     /// The host that opened it; choices and closing go back to it.
     host: WidgetId,
     platform: PlatformKind,
+    colors: MenuColors,
     /// The menu bar in window coordinates: clicks there belong to the host.
     bar: Rect,
     panels: Vec<Panel>,
@@ -70,13 +76,15 @@ impl MenuCascade {
         host: WidgetId,
         items: &[LayoutItem],
         platform: PlatformKind,
+        colors: MenuColors,
         bar: Rect,
     ) -> Self {
         Self {
             host,
             platform,
+            colors,
             bar,
-            panels: vec![Panel::new(items, platform, None)],
+            panels: vec![Panel::new(items, platform, colors, None)],
         }
     }
 
@@ -102,6 +110,7 @@ impl MenuCascade {
     fn hover_row(&self, ctx: &mut EventCtx<'_>, panel: usize, row: usize) {
         let self_id = ctx.widget_id();
         let platform = self.platform;
+        let colors = self.colors;
         ctx.mutate_later(self_id, move |mut this| {
             let mut this = this.downcast::<Self>();
             let cascade = &mut *this.widget;
@@ -141,7 +150,7 @@ impl MenuCascade {
             if let Some(items) = items {
                 this.widget
                     .panels
-                    .push(Panel::new(&items, platform, Some(row)));
+                    .push(Panel::new(&items, platform, colors, Some(row)));
             }
             this.ctx.children_changed();
         });
@@ -309,8 +318,8 @@ impl Widget for MenuCascade {
         _props: &PropertiesRef<'_>,
         painter: &mut Painter<'_>,
     ) {
-        let background = theme::ZYNC_800;
-        let border = theme::ZYNC_600;
+        let background = self.colors.panel;
+        let border = self.colors.panel_border;
         for panel in &self.panels {
             painter.fill(panel.rect, background).draw();
             painter

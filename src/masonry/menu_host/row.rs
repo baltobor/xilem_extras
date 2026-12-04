@@ -6,6 +6,7 @@
 //! (compatible with the Xilem licence).
 //! One row of an opened menu: a command, a submenu entry or a separator.
 
+use super::colors::MenuColors;
 use super::model::{LayoutItem, PlatformKind};
 use masonry::accesskit::{Node, Role, Toggled};
 use masonry::core::{
@@ -16,7 +17,6 @@ use masonry::imaging::Painter;
 use masonry::kurbo::{Axis, Line, Point, Rect, Size, Stroke};
 use masonry::layout::{LayoutSize, LenReq, Length, SizeDef};
 use masonry::properties::ContentColor;
-use masonry::theme;
 use masonry::widgets::Label;
 use tracing::{Span, trace_span};
 
@@ -48,6 +48,7 @@ pub(crate) struct MenuRow {
     checked: Option<bool>,
     /// The submenu of this row is open.
     pub(crate) expanded: bool,
+    colors: MenuColors,
     /// Check mark, title and the right column (shortcut or submenu arrow).
     labels: Option<[WidgetPod<Label>; 3]>,
 }
@@ -55,7 +56,11 @@ pub(crate) struct MenuRow {
 impl MenuRow {
     /// The row for one layout item. Always `Some` here; kept as `Option` so items a
     /// drawn menu cannot show (native-only roles) can be skipped later.
-    pub(crate) fn new(item: &LayoutItem, platform: PlatformKind) -> Option<Self> {
+    pub(crate) fn new(
+        item: &LayoutItem,
+        platform: PlatformKind,
+        colors: MenuColors,
+    ) -> Option<Self> {
         let (kind, checked, title, right) = match item {
             LayoutItem::Command {
                 id,
@@ -83,6 +88,7 @@ impl MenuRow {
                     kind: RowKind::Separator,
                     checked: None,
                     expanded: false,
+                    colors,
                     labels: None,
                 });
             }
@@ -90,19 +96,16 @@ impl MenuRow {
         let enabled = !matches!(kind, RowKind::Command { enabled: false, .. });
         let check = if checked == Some(true) { "✓" } else { "" };
         let label = |text: String| {
-            let widget = NewWidget::new(Label::new(text));
-            if enabled {
-                widget.to_pod()
-            } else {
-                widget
-                    .with_props(ContentColor::new(theme::DISABLED_TEXT_COLOR))
-                    .to_pod()
-            }
+            let color = if enabled { colors.text } else { colors.text_disabled };
+            NewWidget::new(Label::new(text))
+                .with_props(ContentColor::new(color))
+                .to_pod()
         };
         Some(Self {
             kind,
             checked,
             expanded: false,
+            colors,
             labels: Some([label(check.to_string()), label(title), label(right)]),
         })
     }
@@ -199,7 +202,7 @@ impl Widget for MenuRow {
         let size = ctx.content_box().size();
         if self.kind == RowKind::Separator {
             let y = (size.height / 2.).round() + 0.5;
-            let color = theme::ZYNC_700;
+            let color = self.colors.separator;
             painter
                 .stroke(
                     Line::new((PAD_X, y), (size.width - PAD_X, y)),
@@ -210,7 +213,7 @@ impl Widget for MenuRow {
             return;
         }
         if self.is_enabled() && (ctx.is_hovered() || self.expanded) {
-            let color = theme::ACCENT_COLOR;
+            let color = self.colors.row_hover;
             painter
                 .fill(
                     Rect::from_origin_size(Point::ORIGIN, size).inset(-2.),

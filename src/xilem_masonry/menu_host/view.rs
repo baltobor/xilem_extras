@@ -12,7 +12,7 @@ use std::marker::PhantomData;
 use xilem::core::{MessageCtx, MessageResult, Mut, View, ViewId, ViewMarker, ViewPathTracker};
 use xilem::{Pod, ViewCtx, WidgetView};
 
-use crate::masonry::menu_host::{MenuCommand, MenuHost, MenuLayout};
+use crate::masonry::menu_host::{MenuColors, MenuCommand, MenuHost, MenuLayout};
 
 /// Randomly generated view ID for the content.
 const CONTENT_VIEW_ID: ViewId = ViewId::new(0x3e_4a_70_57);
@@ -24,6 +24,7 @@ const CONTENT_VIEW_ID: ViewId = ViewId::new(0x3e_4a_70_57);
 #[must_use = "View values do nothing unless provided to Xilem."]
 pub struct MenuHostView<State, Action, V, F> {
     layout: MenuLayout,
+    colors: MenuColors,
     content: V,
     on_command: F,
     phantom: PhantomData<fn(&mut State) -> Action>,
@@ -61,6 +62,7 @@ where
 {
     MenuHostView {
         layout,
+        colors: MenuColors::default(),
         content,
         on_command,
         phantom: PhantomData,
@@ -70,6 +72,15 @@ where
 /// View state for [`MenuHostView`].
 pub struct MenuHostViewState<State: 'static, Action: 'static, V: WidgetView<State, Action>> {
     content_state: V::ViewState,
+}
+
+impl<State, Action, V, F> MenuHostView<State, Action, V, F> {
+    /// Paints the menu with `colors` instead of the default dark palette, e.g.
+    /// `MenuColors::from_dark(state.dark_mode)`. A changed palette is applied on rebuild.
+    pub fn colors(mut self, colors: MenuColors) -> Self {
+        self.colors = colors;
+        self
+    }
 }
 
 impl<State, Action, V, F> ViewMarker for MenuHostView<State, Action, V, F> {}
@@ -88,7 +99,9 @@ where
         let (content, content_state) =
             ctx.with_id(CONTENT_VIEW_ID, |ctx| self.content.build(ctx, app_state));
         let pod = ctx.with_action_widget(|ctx| {
-            ctx.create_pod(MenuHost::new(self.layout.clone(), content.new_widget))
+            ctx.create_pod(
+                MenuHost::new(self.layout.clone(), content.new_widget).with_colors(self.colors),
+            )
         });
         (pod, MenuHostViewState { content_state })
     }
@@ -103,6 +116,9 @@ where
     ) {
         if self.layout != prev.layout {
             MenuHost::set_layout(&mut element, self.layout.clone());
+        }
+        if self.colors != prev.colors {
+            MenuHost::set_colors(&mut element, self.colors);
         }
         ctx.with_id(CONTENT_VIEW_ID, |ctx| {
             self.content.rebuild(

@@ -17,11 +17,12 @@ use masonry::core::{
 use masonry::imaging::Painter;
 use masonry::kurbo::{Axis, Line, Point, Rect, Size, Stroke, Vec2};
 use masonry::layout::{LayoutSize, LenReq, Length, SizeDef};
-use masonry::theme;
+use masonry::properties::ContentColor;
 use masonry::widgets::Label;
 use tracing::{Span, trace_span};
 
 use super::cascade::MenuCascade;
+use super::colors::MenuColors;
 use super::shortcut::{command_for, shortcut_of};
 
 /// Horizontal padding around a menu title.
@@ -42,6 +43,7 @@ pub struct MenuCommand(pub String);
 pub struct MenuHost {
     layout: MenuLayout,
     platform: PlatformKind,
+    colors: MenuColors,
     titles: Vec<WidgetPod<Label>>,
     content: WidgetPod<dyn Widget>,
     /// Title rectangles from the last layout, in the host's coordinates.
@@ -62,11 +64,15 @@ impl std::fmt::Debug for MenuHost {
     }
 }
 
-fn titles_of(layout: &MenuLayout) -> Vec<WidgetPod<Label>> {
+fn titles_of(layout: &MenuLayout, colors: MenuColors) -> Vec<WidgetPod<Label>> {
     layout
         .menus
         .iter()
-        .map(|menu: &LayoutMenu| NewWidget::new(Label::new(menu.title.clone())).to_pod())
+        .map(|menu: &LayoutMenu| {
+            NewWidget::new(Label::new(menu.title.clone()))
+                .with_props(ContentColor::new(colors.text))
+                .to_pod()
+        })
         .collect()
 }
 
@@ -74,15 +80,38 @@ impl MenuHost {
     /// A host showing `layout` above `content`.
     pub fn new(layout: MenuLayout, content: NewWidget<impl Widget + ?Sized>) -> Self {
         Self {
-            titles: titles_of(&layout),
+            titles: titles_of(&layout, MenuColors::default()),
             layout,
             platform: PlatformKind::current(),
+            colors: MenuColors::default(),
             content: content.erased().to_pod(),
             title_rects: Vec::new(),
             bar_height: 0.,
             open: None,
             hovered: None,
         }
+    }
+
+    /// Paints with `colors` instead of the default dark palette.
+    pub fn with_colors(mut self, colors: MenuColors) -> Self {
+        self.titles = titles_of(&self.layout, colors);
+        self.colors = colors;
+        self
+    }
+
+    /// Switches the palette, e.g. when the application changes between light and dark
+    /// mode. An open menu is closed; the next one opens in the new colours.
+    pub fn set_colors(this: &mut WidgetMut<'_, Self>, colors: MenuColors) {
+        if this.widget.colors == colors {
+            return;
+        }
+        Self::close_menu(this);
+        this.widget.colors = colors;
+        for index in 0..this.widget.titles.len() {
+            let mut title = this.ctx.get_mut(&mut this.widget.titles[index]);
+            title.insert_prop(ContentColor::new(colors.text));
+        }
+        this.ctx.request_paint_only();
     }
 
     /// The application content.
@@ -110,7 +139,7 @@ impl MenuHost {
             for title in std::mem::take(&mut this.widget.titles) {
                 this.ctx.remove_child(title);
             }
-            this.widget.titles = titles_of(&this.widget.layout);
+            this.widget.titles = titles_of(&this.widget.layout, this.widget.colors);
             this.ctx.children_changed();
         }
     }
@@ -148,7 +177,7 @@ impl MenuHost {
             ctx.to_window(Point::ORIGIN),
             Size::new(ctx.border_box().width(), self.bar_height),
         );
-        let cascade = MenuCascade::new(ctx.widget_id(), &menu.items, self.platform, bar);
+        let cascade = MenuCascade::new(ctx.widget_id(), &menu.items, self.platform, self.colors, bar);
         let subwindow = ctx.create_subwindow(
             SubwindowType::Other,
             NewWidget::new(cascade),
@@ -333,14 +362,14 @@ impl Widget for MenuHost {
         let width = ctx.content_box().size().width;
         let bar = Rect::new(0., 0., width, self.bar_height);
         painter
-            .fill(bar, theme::ZYNC_900)
+            .fill(bar, self.colors.bar)
             .draw();
         let highlighted = self.open.map(|(index, _)| index).or(self.hovered);
         if let Some(rect) = highlighted.and_then(|index| self.title_rects.get(index)) {
             let color = if self.open.is_some() {
-                theme::ACCENT_COLOR
+                self.colors.bar_open
             } else {
-                theme::ZYNC_700
+                self.colors.bar_hover
             };
             painter.fill(*rect, color).draw();
         }
@@ -349,7 +378,7 @@ impl Widget for MenuHost {
             .stroke(
                 Line::new((0., y), (width, y)),
                 &Stroke::new(1.),
-                theme::ZYNC_700,
+                self.colors.bar_line,
             )
             .draw();
     }
