@@ -5,11 +5,14 @@
 //! Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
 //! (compatible with the Xilem licence).
 
+use std::f64::consts::FRAC_PI_2;
+
+use xilem::masonry::imaging::Painter;
+use xilem::masonry::kurbo::{Affine, BezPath, Stroke};
 use xilem::masonry::peniko::Color;
 use xilem::{AnyWidgetView, WidgetView};
 
-use crate::masonry::components::chevron;
-use crate::xilem_masonry::components::svg_icon;
+use crate::xilem_masonry::components::vector_icon;
 
 /// Default icon size, matching `xilem_material_icons::ICON_SIZE_SM` (the
 /// size this component used before switching to a vector chevron).
@@ -21,6 +24,18 @@ const DEFAULT_SIZE: f32 = 16.0;
 /// chevron rotated 90° (pointing down) when expanded — a single vector
 /// path drawn directly, not a glyph from an icon font. That avoids the
 /// expand/collapse arrow depending on a font's outlines being loaded.
+///
+/// # Overlap with mainline
+///
+/// This chevron may duplicate the one in masonry: `masonry::widgets::DisclosureButton` draws
+/// nearly the same arrow. The tree needs more than that widget offers today:
+///
+/// - the app decides whether a row is open; `DisclosureButton` flips itself on a click and
+///   submits no action, so the tree would never learn about it,
+/// - a Xilem view, with size and colour set by the caller.
+///
+/// To be negotiated if this becomes a pull request to mainline: once `DisclosureButton` reports
+/// its clicks and has a view, this one can go.
 #[derive(Debug, Clone)]
 pub struct Disclosure {
     is_expanded: bool,
@@ -73,13 +88,20 @@ impl Disclosure {
 
     /// Builds the disclosure as a xilem view.
     pub fn build<State: 'static, Action: 'static>(self) -> Box<AnyWidgetView<State, Action>> {
-        let mut ic = chevron()
-            .size(self.size as f64)
-            .rotation_degrees(self.rotation_degrees());
-        if let Some(color) = self.color {
-            ic = ic.color(color);
-        }
-        svg_icon(ic).boxed()
+        let color = self.color.unwrap_or(Color::WHITE);
+        let (size, is_expanded) = (f64::from(self.size), self.is_expanded);
+        vector_icon(size, size, move |scene| {
+            let mut path = BezPath::new();
+            path.move_to((-0.125 * size, -0.25 * size));
+            path.line_to((0.125 * size, 0.0));
+            path.line_to((-0.125 * size, 0.25 * size));
+            let turn = Affine::rotate(if is_expanded { FRAC_PI_2 } else { 0.0 });
+            Painter::new(scene)
+                .stroke(path, &Stroke::new(size / 12.0), color)
+                .transform(turn.then_translate((size / 2.0, size / 2.0).into()))
+                .draw();
+        })
+        .boxed()
     }
 }
 

@@ -101,12 +101,12 @@ where
         }
 
         for (i, (cell, prev_cell)) in self.cells.iter().zip(prev.cells.iter()).enumerate() {
-            if let Some(state) = view_state.get_mut(i) {
-                if let Some(mut child_element) = RowCells::child_mut(&mut element, i) {
-                    ctx.with_id(ViewId::new(i as u64), |ctx| {
-                        cell.rebuild(prev_cell, state, ctx, child_element.downcast(), app_state);
-                    });
-                }
+            if let Some(state) = view_state.get_mut(i)
+                && let Some(mut child_element) = RowCells::child_mut(&mut element, i)
+            {
+                ctx.with_id(ViewId::new(i as u64), |ctx| {
+                    cell.rebuild(prev_cell, state, ctx, child_element.downcast(), app_state);
+                });
             }
         }
     }
@@ -118,12 +118,12 @@ where
         mut element: Mut<'_, Self::Element>,
     ) {
         for (i, cell) in self.cells.iter().enumerate() {
-            if let Some(state) = view_state.get_mut(i) {
-                if let Some(mut child_element) = RowCells::child_mut(&mut element, i) {
-                    ctx.with_id(ViewId::new(i as u64), |ctx| {
-                        cell.teardown(state, ctx, child_element.downcast());
-                    });
-                }
+            if let Some(state) = view_state.get_mut(i)
+                && let Some(mut child_element) = RowCells::child_mut(&mut element, i)
+            {
+                ctx.with_id(ViewId::new(i as u64), |ctx| {
+                    cell.teardown(state, ctx, child_element.downcast());
+                });
             }
         }
     }
@@ -138,10 +138,10 @@ where
         match message.take_first() {
             Some(id) => {
                 let idx = id.routing_id() as usize;
-                if let (Some(cell), Some(state)) = (self.cells.get(idx), view_state.get_mut(idx)) {
-                    if let Some(mut child_element) = RowCells::child_mut(&mut element, idx) {
-                        return cell.message(state, message, child_element.downcast(), app_state);
-                    }
+                if let (Some(cell), Some(state)) = (self.cells.get(idx), view_state.get_mut(idx))
+                    && let Some(mut child_element) = RowCells::child_mut(&mut element, idx)
+                {
+                    return cell.message(state, message, child_element.downcast(), app_state);
                 }
                 MessageResult::Stale
             }

@@ -53,7 +53,7 @@ impl Keyed for String {
     }
 }
 
-impl<'a> Keyed for &'a str {
+impl Keyed for &str {
     type Key = String;
 
     fn key(&self) -> Self::Key {

@@ -148,14 +148,23 @@ impl Shortcut {
         let m = self.modifiers;
         let mut s = String::new();
         if mac {
-            for (on, sign) in [(m.control, '⌃'), (m.alt, '⌥'), (m.shift, '⇧'), (m.primary, '⌘')] {
+            for (on, sign) in [
+                (m.control, '⌃'),
+                (m.alt, '⌥'),
+                (m.shift, '⇧'),
+                (m.primary, '⌘'),
+            ] {
                 if on {
                     s.push(sign);
                 }
             }
             s.push_str(&key);
         } else {
-            for (on, name) in [(m.primary || m.control, "Ctrl+"), (m.shift, "Shift+"), (m.alt, "Alt+")] {
+            for (on, name) in [
+                (m.primary || m.control, "Ctrl+"),
+                (m.shift, "Shift+"),
+                (m.alt, "Alt+"),
+            ] {
                 if on {
                     s.push_str(name);
                 }

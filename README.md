@@ -42,12 +42,12 @@ That’s why I decided to build this sandbox project. So the approach is *deduct
 
 ## Available Widgets
 
-- **Tree Group** - Hierarchical data group for DIY groups.
-- **Tree View** - Hierarchical data with expand/collapse, selection, and keyboard navigation
-- **List View** - Selectable lists with sections and disclosure groups
-- **Table View** - Sortable data grids with resizable columns and multi-column sorting
-- **Menu Button** - Pulldown menus with separators
-- **App Menu** - Pulldown menus with nested sub menus fpr limnux, and muda for MacOS and Windows.
+- **List** - Virtualized, selectable lists, optionally in sections, with keyboard navigation and type-to-jump
+- **Forest / Tree** - A list over the visible nodes of one or more roots, with expand/collapse keys. For DIY rows.
+- **Tree View** - The batteries-included tree: icons, selection highlight, context menu, inline renaming
+- **Table View** - Sortable data grids with resizable columns and multi-column sorting, on the same rows as the list
+- **Dropdown** - A button opening a menu, with separators, check marks and submenus
+- **Menu Bar** - The application's menu bar with shortcuts, drawn in the window on every platform
 - **Dropdown Select** - Value selection dropdowns
 - **Tabs** - Tab bar with closeable tabs
 - **Calendar Picker** - Pick a date.
@@ -77,10 +77,10 @@ cargo install just
 Or directly without just:
 
 ```bash
-cargo run --example gallery --features "rust-logos app-menu"
+cargo run --example gallery --features rust-logos
 ```
 
-The `rust-logos` feature provides Rust file icons, and `app-menu` enables native menu bar support (muda on macOS/Windows).
+The `rust-logos` feature provides Rust file icons.
 
 <img width="1012" height="744" alt="xilem_extras_gallery" src="https://github.com/user-attachments/assets/4eab7538-43f5-4cbd-a527-8182c0e78ddb" />
 
@@ -127,38 +127,42 @@ let filtered = sort_order.filter_sorted(&cyclists, |c| c.joy_level >= 8);
 
 ## Examples
 
-### Tree Group
+### List, Forest, Tree
+
+The row containers build on each other. The list is the base: it loads only the rows in
+view, keeps the selection, and answers the keyboard (Up, Down, Home, End, PageUp, PageDown,
+Enter, and a letter jumps to the next row starting with it; again: the one after that). A
+forest is a list over the visible nodes of several roots and adds Left, Right and Space; a
+tree is a forest with one root; the table is the list with a header. Rows are built while
+scrolling, so they read the model through projections (`|m: &Model| &m.file_tree`).
 
 ```rust
-use xilem_extras::{tree_group, TreeAction, ExpansionState, SingleSelection};
+use xilem_extras::xilem::list::RowAction;
+use xilem_extras::xilem::tree::tree;
 
-tree_group(
-    &model.file_tree,           // root node (implements TreeNode)
-    &model.expansion,           // ExpansionState<NodeId>
-    Some(&model.selection),     // Option<&impl SelectionState<NodeId>>
-    |node, depth, is_expanded, is_selected| {
+tree(|m: &Model| &m.file_tree, |m| &m.expansion)
+    .row(|node, info| {
         // Build row view for each node
         flex_row((
-            if node.is_expandable() {
-                disclosure(is_expanded).boxed()
-            } else {
-                sized_box(()).width(16.0).boxed()
-            },
-            label(node.label()),
+            sized_box(disclosure(info.is_expanded).build()).width(16.px()),
+            label(node.label().to_string()),
         ))
-        .padding_left(depth as f64 * 16.0)
-        .background_color(if is_selected { BG_SELECTED } else { Color::TRANSPARENT })
-        .boxed()
-    },
-    |state, node_id, action| {
-        match action {
-            TreeAction::Toggle => state.expansion.toggle(node_id),
-            TreeAction::Select => state.selection.set(Some(node_id.clone())),
-            TreeAction::DoubleClick => state.open_file(node_id),
-        }
-    },
-)
+        .padding(Padding::left(Length::px(info.depth as f64 * 16.0)))
+        .background_color(if info.row.selected { BG_SELECTED } else { Color::TRANSPARENT })
+    })
+    .selection(|m| &m.selection)
+    .on_action(|m, action| match action {
+        RowAction::Toggle(id) => m.expansion.toggle(&id),
+        RowAction::Select(id, _) => m.selection.set(Some(id)),
+        RowAction::Activate(id) => m.open_file(&id),
+        _ => {}
+    })
+    .build()
 ```
+
+`tree_view(&model.file_tree, &model.expansion)` is the same tree with ready-made rows
+(chevron, icon, label, selection highlight) and opt-ins for a context menu and renaming.
+It borrows its nodes, so they can also be put together for the occasion.
 
 ### Row Button with Multi-Selection
 
@@ -185,19 +189,33 @@ fn contact_row(contact: &Contact, selected: bool) -> impl WidgetView<AppModel> {
 }
 ```
 
-### Menu Button
+### Dropdown
+
+Pick one value from a list:
 
 ```rust
-use xilem_extras::{menu_button, menu_item, separator};
+use xilem_extras::xilem::dropdown_select::dropdown_select;
+
+dropdown_select(
+    model.size_index,
+    vec!["Small".into(), "Medium".into(), "Large".into()],
+    |model: &mut AppModel, _value: &str, index: usize| model.size_index = index,
+)
+```
+
+A single button that opens a list of commands. For the menus of a window use the
+[menu bar](#menu-bar):
+
+```rust
+use xilem_extras::xilem::menu_button::menu_button;
+use xilem_extras::xilem::menu_items::{menu_item, separator};
 
 menu_button(
-    label("File"),
+    label("Actions"),
     (
-        menu_item("New", |model: &mut AppModel| model.new_file()),
-        menu_item("Open...", |model| model.open_file()),
+        menu_item("Duplicate", |model: &mut AppModel| model.duplicate()),
         separator(),
-        menu_item("Save", |model| model.save_file()),
-        menu_item("Exit", |model| model.exit()),
+        menu_item("Delete", |model: &mut AppModel| model.delete()),
     ),
 )
 ```
@@ -218,112 +236,53 @@ context_menu(
 )
 ```
 
-### App Menu Bar (xilem_muda)
+### Menu Bar
 
-The `app_menu` module provides a unified API for application menu bars:
-- **macOS/Windows**: Native menus via the muda crate (requires `app-menu` feature)
-- **Linux**: Fallback using `menu_button` widgets
-
-**Builder API** (for defining menu structure):
+`menu_host` wraps the app's content and draws the menu bar above it, the same on every
+platform. The menu is plain data, rebuilt with the model, so check marks and disabled items
+follow it. Choosing a command, or pressing its shortcut, calls the handler with its id:
 
 ```rust
-use xilem_extras::{MenuBarBuilder, Key, CMD, SHIFT};
+use xilem_extras::xilem::menu_host::{LayoutItem, LayoutMenu, MenuLayout, Shortcut, menu_host};
 
-// Define menu structure with the fluent builder API
-let menu_def = MenuBarBuilder::new()
-    .menu("File", |m| m
-        .item("New", |s: &mut AppState| s.new_file())
-            .shortcut(CMD + Key::N)
-        .item("Open...", |s| s.open_file())
-            .shortcut(CMD + Key::O)
-        .separator()
-        .submenu("Recent", |m| m
-            .item("project1.rs", |s| s.open_recent(0))
-            .item("project2.rs", |s| s.open_recent(1))
-        )
-        .separator()
-        .item("Quit", |s| s.quit())
-            .shortcut(CMD + Key::Q)
-    )
-    .menu("Edit", |m| m
-        .item("Undo", |s| s.undo())
-            .shortcut(CMD + Key::Z)
-            .enabled(|s| s.can_undo())
-        .item("Redo", |s| s.redo())
-            .shortcut(CMD + SHIFT + Key::Z)
-            .enabled(|s| s.can_redo())
-    );
-```
+let menu = MenuLayout::new(vec![
+    LayoutMenu::new("File", vec![
+        LayoutItem::command("new", "New").shortcut(Shortcut::primary('N')),
+        LayoutItem::Separator,
+        LayoutItem::command("quit", "Quit").shortcut(Shortcut::primary('Q')),
+    ]),
+    LayoutMenu::new("View", vec![
+        LayoutItem::command("dark", "Dark Mode").checked(model.dark_mode),
+        LayoutItem::submenu("Zoom", vec![
+            LayoutItem::command("zoom_in", "Zoom In").shortcut(Shortcut::primary('=')),
+        ]),
+    ]),
+]);
 
-**Xilem Widget Rendering** (for Linux and cross-platform fallback):
-
-```rust
-use xilem_extras::{menu_button, menu_item, separator, submenu};
-use xilem::view::{flex_row, label};
-
-// Build application menu bar with menu_button widgets
-fn build_menu_bar(model: &mut AppModel) -> impl WidgetView<AppModel> {
-    flex_row((
-        menu_button(
-            label("File"),
-            (
-                menu_item("New", |m: &mut AppModel| m.new_file()),
-                menu_item("Open...", |m| m.open_file()),
-                separator(),
-                submenu("Recent", (
-                    menu_item("project1.rs", |m| m.open_recent(0)),
-                    menu_item("project2.rs", |m| m.open_recent(1)),
-                )),
-                separator(),
-                menu_item("Quit", |m| m.quit()),
-            ),
-        ),
-        menu_button(
-            label("Edit"),
-            (
-                menu_item("Undo", |m: &mut AppModel| m.undo()),
-                menu_item("Redo", |m| m.redo()),
-            ),
-        ),
-    ))
-    .background_color(MENU_BAR_BG)
-}
-```
-
-**Shortcut DSL**:
-
-```rust
-use xilem_extras::{Key, CMD, SHIFT, ALT, CTRL};
-
-// Platform-aware shortcuts
-CMD + Key::S           // Cmd+S on macOS, Ctrl+S on Windows/Linux
-CMD + SHIFT + Key::Z   // Cmd+Shift+Z / Ctrl+Shift+Z
-ALT + Key::F4          // Alt+F4 (always Alt)
-CTRL + Key::C          // Ctrl+C (always Ctrl, even on macOS)
+menu_host(menu, content, |model: &mut AppModel, id: &str| model.handle_command(id))
 ```
 
 ### List
 
 ```rust
-use xilem_extras::{list_styled, ListAction, ListStyle};
+use xilem_extras::xilem::list::{ListSection, RowAction, list};
 
-list_styled(
-    &model.contacts,
-    &model.selection,
-    ListStyle::new().hover_bg(BG_HOVER),
-    |contact, is_selected| {
+list(|m: &AppModel| &m.contacts)
+    .row(|contact, info| {
         // Build row view - clone data, don't borrow
         let name = contact.name.clone();
         flex_row((label(name),))
-            .background_color(if is_selected { BG_SELECTED } else { Color::TRANSPARENT })
-    },
-    |state, action| {
-        match action {
-            ListAction::Select(id, mods) => state.selection.select(id, mods),
-            ListAction::Activate(id) => state.open_contact(&id),
-        }
-    },
-)
+            .background_color(if info.selected { BG_SELECTED } else { Color::TRANSPARENT })
+    })
+    .label_for(|contact| contact.name.clone()) // type-to-jump
+    .sections(vec![ListSection::new("Favorites", 0..3), ListSection::new("All", 3..n)])
+    .selection(|m| &m.selection)
+    .on_action(|m, action| match action {
+        RowAction::Select(id, mods) => m.selection.select(id, mods),
+        RowAction::Activate(id) => m.open_contact(&id),
+        _ => {}
+    })
+    .build()
 ```
 
 ### Table
@@ -365,6 +324,31 @@ table(
     },
 )
 ```
+
+The table uses the list's rows: the same keyboard navigation, and a typed letter jumps to the
+next row whose cell in the sorted column (or the first column) starts with it.
+
+## What mainline already has
+
+Where [Xilem](https://github.com/linebender/xilem) offers the same thing, use it from there. The
+counterparts here are deprecated and **will be removed in one of the next updates**:
+
+| Deprecated here | Use from mainline |
+| --- | --- |
+| `synth_switch`, `SwitchWidget` | `xilem::view::switch`, `masonry::widgets::Switch` |
+| `synth_radio`, `RadioWidget` | `xilem::view::radio_button`, `masonry::widgets::RadioButton` |
+| `svg_icon`, `SvgIcon`, `SvgIconWidget` | `xilem::view::svg`, `masonry::widgets::Svg` |
+| `DropdownSelect`, `SelectDropdown`, `SelectOptionItem` | `masonry::widgets::Selector`, `masonry::subwindows::SelectorMenu`, `masonry::widgets::SelectorItem` |
+
+The `dropdown_select` view stays, as mainline has no Xilem view for its `Selector` yet. So does
+`menu_button`: mainline has no button that opens a menu of commands.
+
+Mainline's `svg` draws a bitmap at logical size and ignores the scale factor, so small icons are
+blurry on Retina displays. For those, `vector_icon` draws with mainline's `canvas`, which stays
+sharp. The chevron and the Rust logos use it.
+
+`disclosure` may look like a duplicate of `masonry::widgets::DisclosureButton`, but that one flips
+itself without telling the app and has no Xilem view yet. The tree needs both.
 
 ## Compatibility
 
@@ -427,7 +411,13 @@ Rust logo SVG icons are available via the `rust-logos` feature:
 xilem_extras = { version = "0.0.2", features = ["rust-logos"] }
 ```
 
-This provides `rust_logo()`, `rust_gear()`, `rust_logo_complete()`, and `ferris()`.
+This provides the views `rust_logo_icon`, `rust_gear_icon`, `rust_logo_complete_icon`, and
+`ferris_icon`. They take a height in logical pixels and a colour:
+
+```rust
+ferris_icon(13.0, color)
+```
+
 The Rust logo and Ferris mascot are from [rust-lang/rust-artwork](https://github.com/rust-lang/rust-artwork) 
 and are licensed under [CC-BY (Creative Commons Attribution)](https://creativecommons.org/licenses/by/4.0/). 
 If you enable this feature, you must comply with CC-BY requirements.

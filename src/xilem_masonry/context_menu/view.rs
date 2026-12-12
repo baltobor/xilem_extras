@@ -51,7 +51,7 @@ pub struct ContextMenuView<State, Action, V, I> {
 /// Each menu item carries its own action callback, eliminating index matching errors.
 ///
 /// - `child`: the content view to wrap (e.g. a label, button, or any widget).
-/// - `items`: tuple of menu items created with [`menu_item`](crate::menu_item) and [`separator`](crate::separator).
+/// - `items`: tuple of menu items created with [`menu_item`](crate::xilem::menu_items::menu_item) and [`separator`](crate::xilem::menu_items::separator).
 ///
 /// # Example
 ///
@@ -196,10 +196,10 @@ where
                 Some(boxed) => match *boxed {
                     ContextMenuAction::ItemSelected(index) => {
                         // Execute the action from the stored entry
-                        if let Some(entry) = view_state.entries.get(index) {
-                            if let Some(action) = entry.execute(app_state) {
-                                return MessageResult::Action(action);
-                            }
+                        if let Some(entry) = view_state.entries.get(index)
+                            && let Some(action) = entry.execute(app_state)
+                        {
+                            return MessageResult::Action(action);
                         }
                         MessageResult::Nop
                     }

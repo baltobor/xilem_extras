@@ -178,35 +178,35 @@ impl Widget for TimePickerWidget {
             PointerEvent::Down(_) => {
                 ctx.capture_pointer();
             }
-            PointerEvent::Up(PointerButtonEvent { state, .. }) => {
-                if ctx.is_active() && ctx.is_hovered() {
-                    let pos = ctx.local_position(state.position);
-                    let changed = match self.hit_test(pos) {
-                        HitArea::HourUp => {
-                            self.increment_hour();
-                            true
-                        }
-                        HitArea::HourDown => {
-                            self.decrement_hour();
-                            true
-                        }
-                        HitArea::MinuteUp => {
-                            self.increment_minute();
-                            true
-                        }
-                        HitArea::MinuteDown => {
-                            self.decrement_minute();
-                            true
-                        }
-                        HitArea::None => false,
-                    };
-                    if changed {
-                        ctx.submit_action::<TimeAction>(TimeAction {
-                            hour: self.hour,
-                            minute: self.minute,
-                        });
-                        ctx.request_paint_only();
+            PointerEvent::Up(PointerButtonEvent { state, .. })
+                if ctx.is_active() && ctx.is_hovered() =>
+            {
+                let pos = ctx.local_position(state.position);
+                let changed = match self.hit_test(pos) {
+                    HitArea::HourUp => {
+                        self.increment_hour();
+                        true
                     }
+                    HitArea::HourDown => {
+                        self.decrement_hour();
+                        true
+                    }
+                    HitArea::MinuteUp => {
+                        self.increment_minute();
+                        true
+                    }
+                    HitArea::MinuteDown => {
+                        self.decrement_minute();
+                        true
+                    }
+                    HitArea::None => false,
+                };
+                if changed {
+                    ctx.submit_action::<TimeAction>(TimeAction {
+                        hour: self.hour,
+                        minute: self.minute,
+                    });
+                    ctx.request_paint_only();
                 }
             }
             _ => {}

@@ -14,9 +14,9 @@
 use masonry::layout::{AsUnit, Length};
 use xilem::masonry::peniko::Color;
 use xilem::style::Style;
-use xilem::view::{CrossAxisAlignment, flex_col, label};
+use xilem::view::{CrossAxisAlignment, FlexExt, flex_col, label};
 use xilem::{AnyWidgetView, WidgetView};
-use xilem_extras::xilem::components::{ferris, rust_gear, svg_icon};
+use xilem_extras::xilem::components::{ferris_icon, rust_gear_icon};
 use xilem_extras::xilem::menu_items::{BoxedMenuEntry, MenuItems, menu_item, separator};
 use xilem_extras::xilem::theme::Theme;
 use xilem_extras::xilem::traits::Keyed;
@@ -37,8 +37,7 @@ pub fn tree_view_demo(model: &mut AppModel) -> impl WidgetView<AppModel, ()> + u
     let tree = tree_view(&model.file_tree, &model.tree_expansion)
         .selection(&model.tree_selection)
         .style(TreeStyle::new().hover_bg(theme.hover_bg()).indent(18.0))
-        // Selection background defaults to the same warm gray as the legacy
-        // tree_group demo. Use `.selected_bg(your_color)` to override.
+        // Selection background defaults to a warm gray. Use `.selected_bg(your_color)` to override.
         // Switch this to `HighlightFill::Item` to highlight only the
         // icon + label box instead of the whole row.
         .highlight_fill(HighlightFill::Row)
@@ -46,8 +45,8 @@ pub fn tree_view_demo(model: &mut AppModel) -> impl WidgetView<AppModel, ()> + u
         .text_size(13.0)
         .icon_for(
             move |node: &FileNode| -> Option<Box<AnyWidgetView<AppModel, ()>>> {
-                // Pick the right icon per node type. Same set as the legacy
-                // tree_group demo: Ferris for Cargo.toml, the Rust gear for
+                // Pick the right icon per node type. Same set as the
+                // tree demo: Ferris for Cargo.toml, the Rust gear for
                 // any `.rs` file, the Material folder/document glyph otherwise.
                 if node.is_dir {
                     Some(Box::new(
@@ -57,9 +56,9 @@ pub fn tree_view_demo(model: &mut AppModel) -> impl WidgetView<AppModel, ()> + u
                             .color(FOLDER_FG),
                     ))
                 } else if node.name == "Cargo.toml" {
-                    Some(Box::new(svg_icon(ferris().size(13.0).color(RUST_FG))))
+                    Some(Box::new(ferris_icon(13.0, RUST_FG)))
                 } else if node.name.ends_with(".rs") {
-                    Some(Box::new(svg_icon(rust_gear().size(13.0).color(RUST_FG))))
+                    Some(Box::new(rust_gear_icon(13.0, RUST_FG)))
                 } else {
                     Some(Box::new(
                         label(icons::DESCRIPTION)
@@ -124,16 +123,15 @@ pub fn tree_view_demo(model: &mut AppModel) -> impl WidgetView<AppModel, ()> + u
         ))
         .text_size(12.0)
         .color(subtle_fg),
-        label("Click chevron to toggle. Click row to select. Double-click or Enter to activate. Up/Down/Left/Right/Space/Enter for keyboard nav.")
+        label("Click chevron to toggle. Click row to select. Double-click or Enter to activate. Up/Down/Left/Right/Space/Enter for keyboard nav, a letter to jump.")
             .text_size(11.0)
             .color(subtle_fg),
-        // Scrolling lives inside `tree_view().build()` now (it wraps the
-        // content in `scroll_focus`, which is a portal that auto-scrolls
-        // to the selected row).
-        flex_col((tree.boxed(),))
-            .cross_axis_alignment(CrossAxisAlignment::Start)
+        // The tree scrolls itself, and keeps the selected row in view.
+        flex_col((tree.flex(1.0),))
+            .cross_axis_alignment(CrossAxisAlignment::Stretch)
             .gap(0.px())
-            .padding(Length::px(8.0)),
+            .padding(Length::px(8.0))
+            .flex(1.0),
     ))
     .cross_axis_alignment(CrossAxisAlignment::Start)
     .gap(8.px())
@@ -141,6 +139,10 @@ pub fn tree_view_demo(model: &mut AppModel) -> impl WidgetView<AppModel, ()> + u
     .background_color(theme.page_bg())
 }
 
+#[expect(
+    clippy::ptr_arg,
+    reason = "`on_action` passes the key type of the tree"
+)]
 fn default_handler(model: &mut AppModel, id: &String, action: TreeAction) {
     match action {
         TreeAction::Toggle => model.toggle_tree_node(id),

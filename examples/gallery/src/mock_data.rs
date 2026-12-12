@@ -112,7 +112,6 @@ pub struct Contact {
     pub id: u64,
     pub name: String,
     pub email: String,
-    pub favorite: bool,
 }
 
 impl Keyed for Contact {
@@ -140,31 +139,26 @@ pub fn mock_contacts() -> Vec<Contact> {
             id: 1,
             name: "Luna Park".into(),
             email: "luna@email.tld".into(),
-            favorite: true,
         },
         Contact {
             id: 2,
             name: "Felix Walker".into(),
             email: "felix@email.tld".into(),
-            favorite: false,
         },
         Contact {
             id: 3,
             name: "Maya Sunshine".into(),
             email: "maya@email.tld".into(),
-            favorite: true,
         },
         Contact {
             id: 4,
             name: "River Stone".into(),
             email: "river@email.tld".into(),
-            favorite: false,
         },
         Contact {
             id: 5,
             name: "Sage Meadow".into(),
             email: "sage@email.tld".into(),
-            favorite: false,
         },
     ]
 }
@@ -472,7 +466,6 @@ mod tests {
             id: 42,
             name: "Test".into(),
             email: "test@email.tld".into(),
-            favorite: false,
         };
         assert_eq!(contact.key(), 42);
     }
@@ -483,7 +476,6 @@ mod tests {
             id: 1,
             name: "Luna".into(),
             email: "luna@email.tld".into(),
-            favorite: false,
         };
         assert_eq!(contact.label(), "Luna");
         assert_eq!(contact.subtitle(), Some("luna@email.tld"));

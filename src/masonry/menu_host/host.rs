@@ -10,9 +10,9 @@ use super::model::{LayoutMenu, MenuLayout, PlatformKind};
 use masonry::accesskit::{Node, Role};
 use masonry::core::keyboard::{Key, NamedKey};
 use masonry::core::{
-    AccessCtx, ChildrenIds, EventCtx, LayoutCtx, MeasureCtx, NewWidget, PaintCtx,
-    PointerButton, PointerButtonEvent, PointerEvent, PropertiesMut, PropertiesRef, RegisterCtx, SubwindowId, SubwindowType,
-    TextEvent, Widget, WidgetId, WidgetMut, WidgetPod,
+    AccessCtx, ChildrenIds, EventCtx, LayoutCtx, MeasureCtx, NewWidget, PaintCtx, PointerButton,
+    PointerButtonEvent, PointerEvent, PropertiesMut, PropertiesRef, RegisterCtx, SubwindowId,
+    SubwindowType, TextEvent, Widget, WidgetId, WidgetMut, WidgetPod,
 };
 use masonry::imaging::Painter;
 use masonry::kurbo::{Axis, Line, Point, Rect, Size, Stroke, Vec2};
@@ -177,7 +177,13 @@ impl MenuHost {
             ctx.to_window(Point::ORIGIN),
             Size::new(ctx.border_box().width(), self.bar_height),
         );
-        let cascade = MenuCascade::new(ctx.widget_id(), &menu.items, self.platform, self.colors, bar);
+        let cascade = MenuCascade::new(
+            ctx.widget_id(),
+            &menu.items,
+            self.platform,
+            self.colors,
+            bar,
+        );
         let subwindow = ctx.create_subwindow(
             SubwindowType::Other,
             NewWidget::new(cascade),
@@ -361,9 +367,7 @@ impl Widget for MenuHost {
         }
         let width = ctx.content_box().size().width;
         let bar = Rect::new(0., 0., width, self.bar_height);
-        painter
-            .fill(bar, self.colors.bar)
-            .draw();
+        painter.fill(bar, self.colors.bar).draw();
         let highlighted = self.open.map(|(index, _)| index).or(self.hovered);
         if let Some(rect) = highlighted.and_then(|index| self.title_rects.get(index)) {
             let color = if self.open.is_some() {

@@ -17,7 +17,9 @@
 
 use xilem::view::{CrossAxisAlignment, checkbox, flex_row, label};
 
+#[allow(deprecated, reason = "kept until the deprecated widgets are removed")]
 use crate::xilem_masonry::components::radio_widget::synth_radio;
+#[allow(deprecated, reason = "kept until the deprecated widgets are removed")]
 use crate::xilem_masonry::components::switch_widget::synth_switch;
 use masonry::layout::AsUnit;
 use masonry::peniko::Color;
@@ -178,6 +180,8 @@ where
     F: Fn(&mut State, bool) -> Action + Send + Sync + 'static,
 {
     let label_text: masonry::core::ArcStr = label_text.into();
+    #[allow(deprecated, reason = "kept until the deprecated widgets are removed")]
+    // keeps the look; mainline has its own widget for this
     flex_row((
         synth_switch(on, on_toggle),
         label(label_text).text_size(12.0).color(label_color),
@@ -216,6 +220,8 @@ where
     F: Fn(&mut State, bool) -> Action + Send + Sync + 'static,
 {
     let label_text: masonry::core::ArcStr = label_text.into();
+    #[allow(deprecated, reason = "kept until the deprecated widgets are removed")]
+    // keeps the look; mainline has its own widget for this
     flex_row((
         synth_radio(checked, on_toggle),
         label(label_text).text_size(12.0).color(label_color),

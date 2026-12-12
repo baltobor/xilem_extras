@@ -96,7 +96,11 @@ impl MenuRow {
         let enabled = !matches!(kind, RowKind::Command { enabled: false, .. });
         let check = if checked == Some(true) { "✓" } else { "" };
         let label = |text: String| {
-            let color = if enabled { colors.text } else { colors.text_disabled };
+            let color = if enabled {
+                colors.text
+            } else {
+                colors.text_disabled
+            };
             NewWidget::new(Label::new(text))
                 .with_props(ContentColor::new(color))
                 .to_pod()

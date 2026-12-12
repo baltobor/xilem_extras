@@ -28,21 +28,16 @@ const PHI: f64 = 1.618;
 const AVG_CHAR_WIDTH: f64 = 7.5;
 
 /// Navigation button visibility mode.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub enum NavButtonMode {
     /// Never show navigation buttons.
+    #[default]
     Never,
     /// Always show navigation buttons.
     Always,
     /// Show navigation buttons automatically when tabs would overflow.
     /// The parameter is the maximum width in pixels before showing arrows.
     Auto(f64),
-}
-
-impl Default for NavButtonMode {
-    fn default() -> Self {
-        Self::Never
-    }
 }
 
 /// A navigation tab bar for fixed view switching.
@@ -119,7 +114,7 @@ impl<'a, State, Action, T: TabItem> NavTabBar<'a, State, Action, T, ()> {
 impl<'a, State, Action, T: TabItem, S> NavTabBar<'a, State, Action, T, S> {
     /// Sets the color configuration.
     ///
-    /// Uses the same [`TabBarColors`] as [`TabBar`] for consistency.
+    /// Uses the same [`TabBarColors`] as [`TabBar`](super::TabBar) for consistency.
     pub fn colors(mut self, colors: TabBarColors) -> Self {
         self.colors = colors;
         self

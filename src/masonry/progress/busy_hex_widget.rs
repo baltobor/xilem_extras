@@ -33,7 +33,7 @@ use xilem::masonry::peniko::Fill;
 use smallvec::SmallVec;
 use tracing::trace_span;
 
-/// Two predefined sizes, mirroring [`RoundProgressSize`] so the
+/// Two predefined sizes, mirroring [`RoundProgressSize`](super::RoundProgressSize) so the
 /// hex spinner slots in next to round progress without surprise.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum BusyHexSize {

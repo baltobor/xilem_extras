@@ -34,7 +34,7 @@ pub enum ContextMenuAction {
 
 /// A widget that wraps content and shows a context menu on right-click.
 ///
-/// Similar to [`MenuButton`](crate::menu_button::MenuButton) but triggers
+/// Similar to [`MenuButton`](crate::masonry::menu_button::MenuButton) but triggers
 /// on right-click (secondary button) instead of left-click.
 pub struct ContextMenuWidget {
     /// The wrapped child content.
@@ -102,21 +102,20 @@ impl Widget for ContextMenuWidget {
         _props: &mut PropertiesMut<'_>,
         event: &PointerEvent,
     ) {
-        match event {
-            PointerEvent::Down(PointerButtonEvent {
-                button: Some(PointerButton::Secondary),
-                state,
-                ..
-            }) => {
-                // Show context menu at cursor position.
-                // state.position is in physical pixels; create_layer expects logical pixels,
-                // so divide by scale factor (fixes Retina/HiDPI offset).
-                let scale = ctx.scale_factor();
-                let position = Point::new(state.position.x / scale, state.position.y / scale);
-                self.show_context_menu(ctx, position);
-            }
-            _ => {}
-        }
+        let PointerEvent::Down(PointerButtonEvent {
+            button: Some(PointerButton::Secondary),
+            state,
+            ..
+        }) = event
+        else {
+            return;
+        };
+        // Show context menu at cursor position.
+        // state.position is in physical pixels; create_layer expects logical pixels,
+        // so divide by scale factor (fixes Retina/HiDPI offset).
+        let scale = ctx.scale_factor();
+        let position = Point::new(state.position.x / scale, state.position.y / scale);
+        self.show_context_menu(ctx, position);
     }
 
     fn on_text_event(

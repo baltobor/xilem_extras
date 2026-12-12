@@ -51,7 +51,7 @@ pub struct MenuButtonView<State, Action, V, I> {
 /// Each menu item carries its own action callback, eliminating index matching errors.
 ///
 /// - `label`: the always-visible label view (e.g. `label("File")`).
-/// - `items`: tuple of menu items created with [`menu_item`](crate::menu_item) and [`separator`](crate::separator).
+/// - `items`: tuple of menu items created with [`menu_item`](crate::xilem::menu_items::menu_item) and [`separator`](crate::xilem::menu_items::separator).
 ///
 /// # Example
 ///
@@ -185,12 +185,11 @@ where
                     if let Some(entry) = view_state.entries.get(press.index) {
                         if let Some(child_index) = press.child_index {
                             // Item is inside a submenu — dispatch to the child entry
-                            if let Some(children) = entry.submenu_items() {
-                                if let Some(child_entry) = children.get(child_index) {
-                                    if let Some(action) = child_entry.execute(app_state) {
-                                        return MessageResult::Action(action);
-                                    }
-                                }
+                            if let Some(children) = entry.submenu_items()
+                                && let Some(child_entry) = children.get(child_index)
+                                && let Some(action) = child_entry.execute(app_state)
+                            {
+                                return MessageResult::Action(action);
                             }
                         } else if let Some(action) = entry.execute(app_state) {
                             return MessageResult::Action(action);

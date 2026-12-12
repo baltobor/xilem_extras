@@ -7,6 +7,8 @@
 
 //! Dropdown select widget that opens a dropdown list when clicked.
 
+#![allow(deprecated, reason = "kept until the deprecated widgets are removed")]
+
 use std::any::TypeId;
 use std::sync::Arc;
 
@@ -41,6 +43,9 @@ const PADDING_V: f64 = 6.0;
 
 /// Action emitted when a dropdown selection changes.
 #[derive(PartialEq, Debug, Clone)]
+#[deprecated(
+    note = "mainline masonry has it: use `masonry::widgets::Selector`. It will be removed in one of the next updates."
+)]
 pub struct DropdownSelectAction {
     /// The selected option value.
     pub value: String,
@@ -50,6 +55,9 @@ pub struct DropdownSelectAction {
 
 /// A dropdown select widget that displays the current selection and opens
 /// a dropdown list when clicked.
+#[deprecated(
+    note = "mainline masonry has it: use `masonry::widgets::Selector`. It will be removed in one of the next updates."
+)]
 pub struct DropdownSelect {
     /// Label showing the current selection.
     label: WidgetPod<Label>,
@@ -170,10 +178,8 @@ impl Widget for DropdownSelect {
                     ctx.capture_pointer();
                 }
             }
-            PointerEvent::Up(PointerButtonEvent { .. }) => {
-                if ctx.is_active() && ctx.is_hovered() {
-                    self.toggle_dropdown(ctx);
-                }
+            PointerEvent::Up(PointerButtonEvent { .. }) if ctx.is_active() && ctx.is_hovered() => {
+                self.toggle_dropdown(ctx);
             }
             _ => (),
         }
@@ -186,12 +192,12 @@ impl Widget for DropdownSelect {
         event: &TextEvent,
     ) {
         match event {
-            TextEvent::Keyboard(event) if event.state.is_up() => {
-                if matches!(&event.key, Key::Character(c) if c == " ")
-                    || event.key == Key::Named(NamedKey::Enter)
-                {
-                    self.toggle_dropdown(ctx);
-                }
+            TextEvent::Keyboard(event)
+                if event.state.is_up()
+                    && (matches!(&event.key, Key::Character(c) if c == " ")
+                        || event.key == Key::Named(NamedKey::Enter)) =>
+            {
+                self.toggle_dropdown(ctx);
             }
             _ => (),
         }

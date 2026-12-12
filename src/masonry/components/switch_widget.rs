@@ -7,6 +7,8 @@
 
 //! Compact on/off switch widget.
 
+#![allow(deprecated, reason = "kept until the deprecated widgets are removed")]
+
 use xilem::masonry::accesskit::{self, Node, Role, Toggled};
 use xilem::masonry::core::{
     AccessCtx, AccessEvent, ChildrenIds, EventCtx, LayoutCtx, MeasureCtx, PaintCtx,
@@ -33,9 +35,15 @@ const THUMB_ON: Color = Color::from_rgb8(0xEE, 0xE6, 0xD8);
 
 /// Action emitted by [`SwitchWidget`] when its state flips.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[deprecated(
+    note = "mainline xilem has it: use `xilem::view::switch` (widget: `masonry::widgets::Switch`). It will be removed in one of the next updates."
+)]
 pub struct SwitchToggled(pub bool);
 
 /// Compact on/off switch widget.
+#[deprecated(
+    note = "mainline xilem has it: use `xilem::view::switch` (widget: `masonry::widgets::Switch`). It will be removed in one of the next updates."
+)]
 pub struct SwitchWidget {
     on: bool,
 }
@@ -70,13 +78,11 @@ impl Widget for SwitchWidget {
                 ctx.capture_pointer();
                 ctx.request_render();
             }
-            PointerEvent::Up(PointerButtonEvent { .. }) => {
-                if ctx.is_active() && ctx.is_hovered() {
-                    let new_on = !self.on;
-                    self.on = new_on;
-                    ctx.submit_action::<Self::Action>(SwitchToggled(new_on));
-                    ctx.request_render();
-                }
+            PointerEvent::Up(PointerButtonEvent { .. }) if ctx.is_active() && ctx.is_hovered() => {
+                let new_on = !self.on;
+                self.on = new_on;
+                ctx.submit_action::<Self::Action>(SwitchToggled(new_on));
+                ctx.request_render();
             }
             _ => {}
         }

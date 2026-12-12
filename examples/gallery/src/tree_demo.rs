@@ -5,19 +5,22 @@
 //! Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
 //! (compatible with the Xilem licence).
 
-//! Tree widget demo using tree_group.
+//! Tree demo: the tree layer below `tree_view`, and a list over the selected folder.
 
 use masonry::layout::{AsUnit, Length};
 use xilem::masonry::peniko::Color;
 use xilem::masonry::properties::Padding;
 use xilem::style::Style;
-use xilem::view::{CrossAxisAlignment, flex_col, flex_row, label, portal};
+use xilem::view::{CrossAxisAlignment, FlexExt, flex_col, flex_row, label};
 use xilem::{AnyWidgetView, WidgetView};
 
-use xilem_extras::xilem::components::{chevron, ferris, rust_gear, svg_icon};
-use xilem_extras::xilem::menu_items::{menu_item, separator};
+use xilem_extras::xilem::components::{disclosure, ferris_icon, rust_gear_icon};
+use xilem_extras::xilem::context_menu::context_menu;
+use xilem_extras::xilem::list::{RowAction, list};
+use xilem_extras::xilem::menu_items::{MenuItems, menu_item, separator};
 use xilem_extras::xilem::theme::Theme;
-use xilem_extras::xilem::tree::{TreeAction, TreeStyle, tree_group_with_context_menu};
+use xilem_extras::xilem::traits::SelectionState;
+use xilem_extras::xilem::tree::tree;
 use xilem_material_icons::{FONT_FAMILY, ICON_SIZE_SM, icons};
 
 use crate::app_model::AppModel;
@@ -43,7 +46,6 @@ fn build_tree_row(
 
     if node.is_dir {
         // Directory row with chevron (vector, no font needed) and folder icon
-        let chevron_rotation = if is_expanded { 90.0 } else { 0.0 };
 
         let folder_icon = if is_expanded {
             icons::FOLDER_OPEN
@@ -52,12 +54,10 @@ fn build_tree_row(
         };
 
         flex_row((
-            svg_icon(
-                chevron()
-                    .size(ICON_SIZE_SM as f64)
-                    .rotation_degrees(chevron_rotation)
-                    .color(text_color),
-            ),
+            disclosure(is_expanded)
+                .size(ICON_SIZE_SM)
+                .color(text_color)
+                .build(),
             label(folder_icon.to_string())
                 .font(FONT_FAMILY)
                 .text_size(ICON_SIZE_SM)
@@ -75,7 +75,7 @@ fn build_tree_row(
         if node.name.ends_with(".rs") {
             // Rust file with gear icon (13px to match text size)
             flex_row((
-                svg_icon(rust_gear().size(13.0).color(RUST_COLOR)),
+                rust_gear_icon(13.0, RUST_COLOR),
                 label(node.name.clone()).text_size(15.0).color(text_color),
             ))
             .gap(4.px())
@@ -85,7 +85,7 @@ fn build_tree_row(
         } else if node.name == "Cargo.toml" {
             // Cargo.toml with Ferris crab (13px to match text size)
             flex_row((
-                svg_icon(ferris().size(13.0).color(RUST_COLOR)),
+                ferris_icon(13.0, RUST_COLOR),
                 label(node.name.clone()).text_size(15.0).color(text_color),
             ))
             .gap(4.px())
@@ -109,82 +109,95 @@ fn build_tree_row(
     }
 }
 
-pub fn tree_demo(model: &mut AppModel) -> impl WidgetView<AppModel, ()> + use<'_> {
+/// The context menu of a row; each menu item carries its own action.
+fn row_menu(node_id: &str) -> impl MenuItems<AppModel, ()> + Clone + use<> {
+    let item = |name: &'static str| {
+        let id = node_id.to_string();
+        menu_item(name, move |state: &mut AppModel| {
+            state.menu_last_action = format!("{name}: {id}");
+        })
+    };
+    (
+        item("Open"),
+        item("Delete"),
+        separator(),
+        item("Rename"),
+        item("Properties"),
+    )
+}
+
+pub fn tree_demo(model: &mut AppModel) -> impl WidgetView<AppModel, ()> + use<> {
     let theme = Theme::from_dark(model.dark_mode);
-    // Using the new type-safe context menu API
-    // Each menu item carries its own action - no index matching needed!
-    let tree_view = tree_group_with_context_menu(
-        &model.file_tree,
-        &model.tree_expansion,
-        Some(&model.tree_selection),
-        TreeStyle::new().hover_bg(theme.hover_bg()),
-        |node_id: &String| {
-            // Clone the node_id for use in closures
-            let id = node_id.clone();
-            let id2 = node_id.clone();
-            let id3 = node_id.clone();
-            let id4 = node_id.clone();
-            (
-                menu_item("Open", move |state: &mut AppModel| {
-                    state.menu_last_action = format!("Open: {}", id);
-                }),
-                menu_item("Delete", move |state: &mut AppModel| {
-                    state.menu_last_action = format!("Delete: {}", id2);
-                }),
-                separator(),
-                menu_item("Rename", move |state: &mut AppModel| {
-                    state.menu_last_action = format!("Rename: {}", id3);
-                }),
-                menu_item("Properties", move |state: &mut AppModel| {
-                    state.menu_last_action = format!("Properties: {}", id4);
-                }),
-            )
-        },
-        move |node: &FileNode, depth, is_expanded, is_selected| {
-            build_tree_row(node, depth, is_expanded, is_selected, theme)
-        },
-        |state: &mut AppModel, node_id: &String, action| {
-            match action {
-                TreeAction::Toggle => state.toggle_tree_node(node_id),
-                TreeAction::Select => state.select_tree_node(node_id.clone()),
-                TreeAction::DoubleClick => {
-                    state.select_tree_node(node_id.clone());
+
+    // The tree layer below `tree_view`: a forest with one root, whose rows are this demo's
+    // own (`build_tree_row`), each with its context menu. A double
+    // click on a folder toggles it, as do Left, Right and Space.
+    let tree_view = tree(|m: &AppModel| &m.file_tree, |m| &m.tree_expansion)
+        .row(move |node, info| {
+            let row = build_tree_row(node, info.depth, info.is_expanded, info.row.selected, theme);
+            context_menu(row, row_menu(&node.path))
+        })
+        .hover_bg(theme.hover_bg())
+        .selection(|m| &m.tree_selection)
+        .on_action(|state, action| match action {
+            RowAction::Toggle(id) => state.toggle_tree_node(&id),
+            RowAction::Select(id, _) => state.select_tree_node(id),
+            // Double click or Enter
+            RowAction::Activate(id) => {
+                if state.is_dir(&id) {
+                    state.toggle_tree_node(&id);
                 }
-                TreeAction::ContextMenu(_) => {
-                    // Not used with tree_group_with_context_menu
-                }
-                TreeAction::StartEdit => {
-                    // Inline editing not implemented in this demo
-                }
-                TreeAction::CommitEdit(_) | TreeAction::CancelEdit => {
-                    // Editing actions not used in this demo
-                }
+                state.select_tree_node(id);
             }
-        },
-    );
+            // Inline editing not implemented in this demo
+            RowAction::Edit(_) | RowAction::Cancel(_) => {}
+        })
+        .build();
+
+    // The list subset of the tree: the children of the selected folder, as a list of its
+    // own. Same list as the List page, over a slice of the tree.
+    let folder_list = list(|m: &AppModel| m.selected_folder_children())
+        .row(move |node: &FileNode, info| {
+            let bg = if info.selected {
+                theme.active_bg()
+            } else {
+                Color::TRANSPARENT
+            };
+            label(node.name.clone())
+                .text_size(13.0)
+                .color(theme.text())
+                .padding(Length::px(4.0))
+                .background_color(bg)
+        })
+        .label_for(|node| node.name.clone())
+        .selection(|m| &m.folder_list_selection)
+        .on_action(|state, action| {
+            if let RowAction::Select(id, mods) = action {
+                state.folder_list_selection.select(id, mods);
+            }
+        })
+        .build();
 
     flex_col((
-        label("Tree Group Demo")
+        label("Tree and List Subset")
             .text_size(15.0)
             .weight(xilem::FontWeight::BOLD)
             .color(theme.text()),
-        label("Showing how tree_group works.")
+        label("tree(...) with custom rows; the right list shows the selected folder.")
             .text_size(12.0)
             .color(theme.text_secondary()),
-        label("Right-click items for context menu")
+        label("Right-click items for context menu; type a letter to jump")
             .text_size(12.0)
             .color(theme.text_secondary()),
         label(format!("Last action: {}", model.menu_last_action))
             .text_size(12.0)
             .color(theme.text_secondary()),
-        portal(
-            flex_col((tree_view,))
-                .cross_axis_alignment(CrossAxisAlignment::Start)
-                .gap(0.px())
-                .padding(Length::px(8.0)),
-        ),
+        flex_row((tree_view.flex(1.0), folder_list.flex(1.0)))
+            .cross_axis_alignment(CrossAxisAlignment::Stretch)
+            .gap(12.px())
+            .flex(1.0),
     ))
-    .cross_axis_alignment(CrossAxisAlignment::Start)
+    .cross_axis_alignment(CrossAxisAlignment::Stretch)
     .gap(8.px())
     .padding(Length::px(16.0))
     .background_color(theme.page_bg())

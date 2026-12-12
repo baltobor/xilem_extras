@@ -54,8 +54,6 @@ pub struct SheetWidget {
     padding: f64,
     /// Content area rect (calculated in layout).
     content_rect: Rect,
-    /// Tracked layer ID (for Layer-based dismiss, if used).
-    pub(crate) sheet_layer_id: Option<WidgetId>,
 }
 
 impl SheetWidget {
@@ -71,7 +69,6 @@ impl SheetWidget {
             corner_radius: 12.0,
             padding: 24.0,
             content_rect: Rect::ZERO,
-            sheet_layer_id: None,
         }
     }
 
@@ -148,10 +145,10 @@ impl Widget for SheetWidget {
     }
 
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
-        if let Update::WidgetAdded = event {
-            if self.is_presented {
-                ctx.request_layout();
-            }
+        if let Update::WidgetAdded = event
+            && self.is_presented
+        {
+            ctx.request_layout();
         }
     }
 

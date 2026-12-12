@@ -13,8 +13,8 @@
 mod app_model;
 mod calendar_demo;
 mod chart_demo;
+mod dropdown_demo;
 mod list_demo;
-mod menu_demo;
 mod mock_data;
 mod progress_demo;
 mod sectioned_list_demo;
@@ -41,28 +41,14 @@ use xilem::winit::window::WindowId as WinitWindowId;
 
 use app_model::{AppModel, Page};
 use xilem_extras::xilem::components::row_button;
-use xilem_extras::xilem::menu_host::{LayoutItem, LayoutMenu, MenuColors, MenuLayout, Shortcut, menu_host};
+use xilem_extras::xilem::menu_host::{
+    LayoutItem, LayoutMenu, MenuColors, MenuLayout, Shortcut, menu_host,
+};
 use xilem_extras::xilem::sheet::sheet;
 use xilem_extras::xilem::theme::Theme;
 
 // Material Symbols font
 use xilem_material_icons::FONT_DATA;
-
-// Some styling. Demo-only fallbacks; the gallery now derives all
-// colours from `xilem_extras::xilem::theme::Theme` via `model.dark_mode`. These
-// constants stay for the few spots that don't yet thread the
-// theme through (modal content, Linux menu bar) and are otherwise
-// unused.
-#[allow(dead_code)]
-const TEXT_COLOR: Color = Color::from_rgb8(220, 218, 214);
-#[allow(dead_code)]
-const TEXT_SECONDARY: Color = Color::from_rgb8(160, 156, 150);
-#[allow(dead_code)]
-const BG_NAV: Color = Color::from_rgb8(45, 43, 40);
-#[allow(dead_code)]
-const BG_HOVER: Color = Color::from_rgb8(55, 52, 48);
-#[allow(dead_code)]
-const BG_ACTIVE: Color = Color::from_rgb8(65, 62, 58);
 
 // MARK: - Menu builder
 
@@ -71,8 +57,8 @@ fn gallery_menu(model: &AppModel) -> MenuLayout {
     let mut examples = Vec::new();
     for (page, id, title) in Page::MENU {
         examples.push(LayoutItem::command(id, title).checked(model.page == page));
-        // Groups: lists and tables, menus, the remaining widgets.
-        if matches!(page, Page::Tabs | Page::Menu) {
+        // Groups: lists and tables, dropdowns, the remaining widgets.
+        if matches!(page, Page::Tabs | Page::Dropdown) {
             examples.push(LayoutItem::Separator);
         }
     }
@@ -99,7 +85,8 @@ fn gallery_menu(model: &AppModel) -> MenuLayout {
                     "Zoom",
                     vec![
                         LayoutItem::command("zoom_in", "Zoom In").shortcut(Shortcut::primary('=')),
-                        LayoutItem::command("zoom_out", "Zoom Out").shortcut(Shortcut::primary('-')),
+                        LayoutItem::command("zoom_out", "Zoom Out")
+                            .shortcut(Shortcut::primary('-')),
                         LayoutItem::command("zoom_reset", "Reset Zoom")
                             .shortcut(Shortcut::primary('0')),
                     ],
@@ -116,7 +103,6 @@ fn gallery_menu(model: &AppModel) -> MenuLayout {
         ),
     ])
 }
-
 
 fn nav_button(
     text: &str,
@@ -182,13 +168,13 @@ fn app_logic(model: &mut AppModel) -> impl WidgetView<AppModel> + use<> {
             label("Gallery")
                 .text_size(12.0)
                 .color(theme.text_secondary()),
-            nav_button("Tree Group", Page::Tree, current_page, theme),
+            nav_button("Tree", Page::Tree, current_page, theme),
             nav_button("Tree View", Page::TreeView, current_page, theme),
             nav_button("List", Page::List, current_page, theme),
             nav_button("Sectioned List", Page::SectionedList, current_page, theme),
             nav_button("Table", Page::Table, current_page, theme),
             nav_button("Tabs", Page::Tabs, current_page, theme),
-            nav_button("Menu", Page::Menu, current_page, theme),
+            nav_button("Dropdown", Page::Dropdown, current_page, theme),
             nav_button("Calendar", Page::Calendar, current_page, theme),
             nav_button("Widgets", Page::Widgets, current_page, theme),
             nav_button("Progress", Page::Progress, current_page, theme),
@@ -207,7 +193,7 @@ fn app_logic(model: &mut AppModel) -> impl WidgetView<AppModel> + use<> {
             Page::SectionedList => sectioned_list_demo::sectioned_list_demo(model).boxed(),
             Page::Table => table_demo::table_demo(model).boxed(),
             Page::Tabs => tabs_demo::tabs_demo(model).boxed(),
-            Page::Menu => menu_demo::menu_demo(model).boxed(),
+            Page::Dropdown => dropdown_demo::dropdown_demo(model).boxed(),
             Page::Calendar => calendar_demo::calendar_demo(model).boxed(),
             Page::Widgets => widgets_demo::widgets_demo(model).boxed(),
             Page::Chart => chart_demo::chart_demo(model).boxed(),
@@ -233,9 +219,13 @@ fn app_logic(model: &mut AppModel) -> impl WidgetView<AppModel> + use<> {
         main_content.boxed()
     };
 
-    menu_host(gallery_menu(model), content_with_modal, |model: &mut AppModel, id: &str| {
-        model.handle_menu_command(id);
-    })
+    menu_host(
+        gallery_menu(model),
+        content_with_modal,
+        |model: &mut AppModel, id: &str| {
+            model.handle_menu_command(id);
+        },
+    )
     .colors(MenuColors::from_dark(model.dark_mode))
 }
 

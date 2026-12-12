@@ -72,7 +72,7 @@ where
 
 // MARK: - Form section
 
-/// A section inside a form, drawn as a [`crate::group_box`] with
+/// A section inside a form, drawn as a [`group_box`](crate::xilem::components::group_box()) with
 /// the given header. Mirrors SwiftUI's `Section(header: Text(...))`.
 ///
 /// Children follow the same tuple convention as [`form`].

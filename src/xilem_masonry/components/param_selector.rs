@@ -105,15 +105,15 @@ where
         if prev.label_align != self.label_align {
             ParamSelectorWidget::set_label_align(&mut element, self.label_align);
         }
-        if prev.tint != self.tint {
-            if let Some(c) = self.tint {
-                ParamSelectorWidget::set_tint(&mut element, c);
-            }
+        if prev.tint != self.tint
+            && let Some(c) = self.tint
+        {
+            ParamSelectorWidget::set_tint(&mut element, c);
         }
-        if prev.label_colors != self.label_colors {
-            if let Some((sel, unsel)) = self.label_colors {
-                ParamSelectorWidget::set_label_colors(&mut element, sel, unsel);
-            }
+        if prev.label_colors != self.label_colors
+            && let Some((sel, unsel)) = self.label_colors
+        {
+            ParamSelectorWidget::set_label_colors(&mut element, sel, unsel);
         }
     }
 

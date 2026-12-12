@@ -7,6 +7,8 @@
 
 //! A single selectable option inside a dropdown.
 
+#![allow(deprecated, reason = "kept until the deprecated widgets are removed")]
+
 use std::any::TypeId;
 use std::sync::Arc;
 
@@ -39,6 +41,9 @@ const ITEM_PADDING_H: f64 = 12.0;
 /// A single selectable option inside a [`SelectDropdown`](super::SelectDropdown).
 ///
 /// Renders a styled label with hover and selection highlight.
+#[deprecated(
+    note = "mainline masonry has it: use `masonry::widgets::SelectorItem`. It will be removed in one of the next updates."
+)]
 pub struct SelectOptionItem {
     child: WidgetPod<Label>,
     size: Size,
@@ -121,9 +126,8 @@ impl Widget for SelectOptionItem {
     }
 
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
-        match event {
-            Update::HoveredChanged(_) => ctx.request_paint_only(),
-            _ => {}
+        if let Update::HoveredChanged(_) = event {
+            ctx.request_paint_only()
         }
     }
 

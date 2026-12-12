@@ -12,12 +12,12 @@
 //!    - Manages row view lifecycle (build/rebuild/teardown)
 //!    - Routes messages to child row views
 //!    - Handles TableAction for user interactions
-//!                   Creates & manages
+//!    - Creates and manages the widget below
 //!
 //!  TableWidget (Masonry Widget layer)
 //!    - Internal scroll state management (anchor-based)
 //!    - Computes visible range with buffer zones
-//!    - Submits TableRangeAction when range changes
+//!    - Submits RowRangeAction when range changes
 //!    - Handles pointer events, scrollbar interaction
 //!    - Paints rows then header (header overlays scrolled content)
 //!
@@ -28,13 +28,14 @@
 //! The widget-view communication follows an action-driven pattern:
 //!
 //! 1. **Widget detects change**: During layout, TableWidget computes the new
-//!    visible range and submits a `TableRangeAction` if it differs from the
+//!    visible range and submits a `RowRangeAction` if it differs from the
 //!    current active range.
 //!
-//! 2. **View receives action**: The `message()` method captures the action
-//!    and stores it in `pending_action`, returning `MessageResult::RequestRebuild`.
+//! 2. **View receives action**: The `message()` method hands the action to its
+//!    `RowChildren`, returning `MessageResult::RequestRebuild`.
 //!
-//! 3. **View handles in rebuild**: During `rebuild()`, the view:
+//! 3. **View handles in rebuild**: During `rebuild()`, `RowChildren` (shared with the
+//!    list, forest and tree):
 //!    - Calls `will_handle_action()` to prevent duplicate action submissions
 //!    - Teardowns row views no longer in the target range
 //!    - Builds new row views for indices entering the range
@@ -67,11 +68,10 @@
 //! - **Scroll**: Smooth 60fps with thousands of rows
 //! - **Rebuild**: Incremental - only changed rows are rebuilt
 
-use std::collections::HashMap;
 use std::marker::PhantomData;
 use std::sync::Arc;
 
-use xilem::core::{MessageCtx, MessageResult, Mut, View, ViewId, ViewMarker, ViewPathTracker};
+use xilem::core::{MessageCtx, MessageResult, Mut, View, ViewMarker};
 use xilem::masonry::core::Widget;
 use xilem::masonry::kurbo::Point;
 use xilem::masonry::layout::Length;
@@ -88,9 +88,11 @@ use crate::masonry::table::column_layout::{self, ColumnBox, ColumnResizeMode};
 use crate::masonry::table::resizable_header::{
     ColumnLayoutAction, ColumnResizeAction, ResizableHeader,
 };
-use crate::masonry::table::widget::{TableRangeAction, TableWidget, TableWidgetAction};
+use crate::masonry::table::widget::{TableWidget, TableWidgetAction};
+use crate::masonry::virtual_rows::{RowControl, RowEvent, RowKey, RowPress};
 use crate::xilem::components::clipped;
 use crate::xilem::traits::{Keyed, SelectionModifiers, SelectionState, TableRow};
+use crate::xilem_masonry::rows::{RowChildren, type_select};
 
 /// Style configuration for the table.
 #[derive(Debug, Clone)]
@@ -241,26 +243,8 @@ pub enum TableAction<Id> {
     ColumnResized(Vec<(Arc<str>, f64)>),
 }
 
-/// Create the view id used for child row views.
-const fn view_id_for_row(idx: usize) -> ViewId {
-    ViewId::new(idx as u64)
-}
-
-/// Get the row index stored in the view id.
-const fn row_index_for_view_id(id: ViewId) -> usize {
-    id.routing_id() as usize
-}
-
-/// View state for each child row.
-struct ChildState<View, ViewState> {
-    view: View,
-    state: ViewState,
-}
-
 /// Internal view state for VirtualTable.
-pub struct TableViewState<RowView, RowViewState> {
-    /// Pending action from widget.
-    pending_action: Option<TableRangeAction>,
+pub struct TableViewState<State: 'static, RowView: WidgetView<State, ()>> {
     /// Authoritative column layout (widths + x_offsets), received directly
     /// from the header's `ColumnLayoutAction` broadcast. `ResizableHeader`
     /// is the *only* place `place_columns`/`compute_rendered_widths` are
@@ -279,8 +263,8 @@ pub struct TableViewState<RowView, RowViewState> {
     /// the protected side. See `message()`'s `ColumnLayoutAction` arm and
     /// `rebuild()`'s use of it.
     pending_scroll_reset: bool,
-    /// Per-row view states.
-    children: HashMap<usize, ChildState<RowView, RowViewState>>,
+    /// The loaded row views.
+    children: RowChildren<State, RowView>,
 }
 
 /// The view type for [`table`].
@@ -309,6 +293,9 @@ where
     selection_fn: Box<dyn Fn(usize) -> bool + Send + Sync>,
     /// ID getter for rows (uses data_idx, not visual_idx).
     id_getter: Box<dyn Fn(usize) -> R::Key + Send + Sync>,
+    /// For type-to-jump: the first character of each row's cell in the sorted column (or
+    /// the first column), in display order.
+    first_chars: Vec<Option<char>>,
     _sel: PhantomData<Sel>,
 }
 
@@ -340,7 +327,7 @@ where
     // makes it behave as a plain passthrough (no scrolling, no visible
     // scrollbars) — equivalent to not being wrapped at all.
     type Element = Pod<Portal<TableWidget>>;
-    type ViewState = TableViewState<RowView, RowView::ViewState>;
+    type ViewState = TableViewState<State, RowView>;
 
     // `TableWidget` (masonry) owns scrolling, row virtualization, header
     // placement and painting entirely by itself; it only ever holds header
@@ -394,11 +381,10 @@ where
         (
             pod,
             TableViewState {
-                pending_action: None,
                 columns: initial_columns,
                 active_divider: None,
                 pending_scroll_reset: false,
-                children: HashMap::new(),
+                children: RowChildren::default(),
             },
         )
     }
@@ -465,7 +451,7 @@ where
 
         // Update item count if changed
         if self.item_count != prev.item_count {
-            TableWidget::set_item_count(&mut element, self.item_count);
+            element.set_item_count(self.item_count);
         }
 
         TableWidget::set_direction(&mut element, direction);
@@ -504,126 +490,31 @@ where
         let widths: Vec<f64> = view_state.columns.iter().map(|c| c.width).collect();
         let x_offsets: Vec<f64> = view_state.columns.iter().map(|c| c.x_offset).collect();
 
-        // Handle pending range action
-        if let Some(pending_action) = view_state.pending_action.take() {
-            TableWidget::will_handle_action(&mut element, &pending_action);
-
-            // Teardown old rows not in target range
-            for idx in pending_action.old_range.clone() {
-                if !pending_action.target_range.contains(&idx) {
-                    if let Some(mut child_state) = view_state.children.remove(&idx) {
-                        ctx.with_id(view_id_for_row(idx), |ctx| {
-                            if let Some(mut row_mut) = TableWidget::row_mut(&mut element, idx) {
-                                child_state.view.teardown(
-                                    &mut child_state.state,
-                                    ctx,
-                                    row_mut.downcast(),
-                                );
-                            }
-                            TableWidget::remove_row(&mut element, idx);
-                        });
-                    }
-                }
-            }
-
-            // Build/rebuild rows in target range
-            for visual_idx in pending_action.target_range.clone() {
+        // Load the rows of a pending range and rebuild the loaded ones with the current
+        // scaled widths (pass data_idx and scaled_widths to row_builder).
+        view_state.children.rebuild(
+            ctx,
+            &mut element,
+            app_state,
+            self.item_count,
+            |state, visual_idx| {
                 // Map visual index to data index using sorted indices
                 let data_idx = self
                     .sorted_indices
                     .get(visual_idx)
                     .copied()
                     .unwrap_or(visual_idx);
-                let is_selected = (self.selection_fn)(visual_idx);
-                let is_striped = self.style.striped && visual_idx % 2 == 1;
-
-                if let Some(child) = view_state.children.get_mut(&visual_idx) {
-                    // Rebuild existing row (pass data_idx and scaled_widths to row_builder)
-                    let next_view = (self.row_builder)(
-                        app_state,
-                        data_idx,
-                        is_selected,
-                        is_striped,
-                        &widths,
-                        &x_offsets,
-                        direction,
-                    );
-                    ctx.with_id(view_id_for_row(visual_idx), |ctx| {
-                        if let Some(mut row_mut) = TableWidget::row_mut(&mut element, visual_idx) {
-                            next_view.rebuild(
-                                &child.view,
-                                &mut child.state,
-                                ctx,
-                                row_mut.downcast(),
-                                app_state,
-                            );
-                        }
-                        child.view = next_view;
-                    });
-                } else {
-                    // Build new row (pass data_idx and scaled_widths to row_builder)
-                    let new_view = (self.row_builder)(
-                        app_state,
-                        data_idx,
-                        is_selected,
-                        is_striped,
-                        &widths,
-                        &x_offsets,
-                        direction,
-                    );
-                    ctx.with_id(view_id_for_row(visual_idx), |ctx| {
-                        let (new_element, child_state) = new_view.build(ctx, app_state);
-                        TableWidget::add_row(
-                            &mut element,
-                            visual_idx,
-                            new_element.new_widget.erased(),
-                        );
-                        view_state.children.insert(
-                            visual_idx,
-                            ChildState {
-                                view: new_view,
-                                state: child_state,
-                            },
-                        );
-                    });
-                }
-            }
-
-            TableWidget::did_handle_action(&mut element);
-        } else {
-            // No action, just rebuild existing rows with current scaled widths
-            for (&visual_idx, child) in &mut view_state.children {
-                // Map visual index to data index using sorted indices
-                let data_idx = self
-                    .sorted_indices
-                    .get(visual_idx)
-                    .copied()
-                    .unwrap_or(visual_idx);
-                let is_selected = (self.selection_fn)(visual_idx);
-                let is_striped = self.style.striped && visual_idx % 2 == 1;
-                let next_view = (self.row_builder)(
-                    app_state,
+                (self.row_builder)(
+                    state,
                     data_idx,
-                    is_selected,
-                    is_striped,
+                    (self.selection_fn)(visual_idx),
+                    self.style.striped && visual_idx % 2 == 1,
                     &widths,
                     &x_offsets,
                     direction,
-                );
-                ctx.with_id(view_id_for_row(visual_idx), |ctx| {
-                    if let Some(mut row_mut) = TableWidget::row_mut(&mut element, visual_idx) {
-                        next_view.rebuild(
-                            &child.view,
-                            &mut child.state,
-                            ctx,
-                            row_mut.downcast(),
-                            app_state,
-                        );
-                    }
-                    child.view = next_view;
-                });
-            }
-        }
+                )
+            },
+        );
     }
 
     fn teardown(
@@ -632,18 +523,9 @@ where
         ctx: &mut ViewCtx,
         mut element: Mut<'_, Self::Element>,
     ) {
-        {
-            let mut table_element = Portal::child_mut(&mut element);
-            for (&idx, child) in &mut view_state.children {
-                ctx.with_id(view_id_for_row(idx), |ctx| {
-                    if let Some(mut row_mut) = TableWidget::row_mut(&mut table_element, idx) {
-                        child
-                            .view
-                            .teardown(&mut child.state, ctx, row_mut.downcast());
-                    }
-                });
-            }
-        }
+        view_state
+            .children
+            .teardown(ctx, &mut Portal::child_mut(&mut element));
         ctx.teardown_action_source(element);
     }
 
@@ -655,46 +537,26 @@ where
         app_state: &mut State,
     ) -> MessageResult<()> {
         // Check for child message routing
-        if let Some(first) = message.take_first() {
-            let child_idx = row_index_for_view_id(first);
-            let mut element = Portal::child_mut(&mut element);
-            if let Some(target) = view_state.children.get_mut(&child_idx) {
-                if let Some(mut row_mut) = TableWidget::row_mut(&mut element, child_idx) {
-                    return target.view.message(
-                        &mut target.state,
-                        message,
-                        row_mut.downcast(),
-                        app_state,
-                    );
-                }
-            }
-            tracing::error!(
-                "Message sent to unloaded view in `VirtualTable::message`: {message:?}"
-            );
-            return MessageResult::Stale;
+        let mut table = Portal::child_mut(&mut element);
+        if let Some(result) = view_state.children.message(message, &mut table, app_state) {
+            return result;
         }
 
         // Handle TableWidgetAction
         if let Some(action) = message.take_message::<TableWidgetAction>() {
             match *action {
                 TableWidgetAction::RangeChanged(range_action) => {
-                    view_state.pending_action = Some(range_action);
+                    view_state.children.set_pending(range_action);
                     return MessageResult::RequestRebuild;
                 }
-                TableWidgetAction::RowClick(click) => {
-                    let id = (self.id_getter)(click.row_index);
-                    let action = if click.click_count >= 2 {
-                        TableAction::Activate(id)
-                    } else {
-                        let mods = SelectionModifiers {
-                            shift: click.shift,
-                            command: click.command,
-                            alt: false, // TableRowClickAction doesn't track alt yet
-                        };
-                        TableAction::Select(id, mods)
+                TableWidgetAction::Row(event) => {
+                    return match self.row_action(event, &mut table) {
+                        Some(action) => {
+                            (self.handler)(app_state, action);
+                            MessageResult::Action(())
+                        }
+                        None => MessageResult::Nop,
                     };
-                    (self.handler)(app_state, action);
-                    return MessageResult::Action(());
                 }
                 TableWidgetAction::HeaderClick(header_click) => {
                     // Find the column and determine new sort direction
@@ -702,15 +564,14 @@ where
                         .columns
                         .iter()
                         .find(|c| c.key == header_click.column_key)
+                        && col.sortable
                     {
-                        if col.sortable {
-                            let current_dir = self.sort_order.direction_for(&col.key);
-                            let new_dir = current_dir
-                                .map(|dir| dir.toggle())
-                                .unwrap_or(SortDirection::Ascending);
-                            (self.handler)(app_state, TableAction::Sort(col.key.clone(), new_dir));
-                            return MessageResult::Action(());
-                        }
+                        let current_dir = self.sort_order.direction_for(&col.key);
+                        let new_dir = current_dir
+                            .map(|dir| dir.toggle())
+                            .unwrap_or(SortDirection::Ascending);
+                        (self.handler)(app_state, TableAction::Sort(col.key.clone(), new_dir));
+                        return MessageResult::Action(());
                     }
                     return MessageResult::Nop;
                 }
@@ -761,6 +622,47 @@ where
     State: 'static,
     R: Keyed,
 {
+    /// The table action for a row event of the widget. Rows are selected and activated as
+    /// in a list; a typed character jumps to the next row starting with it.
+    fn row_action(
+        &self,
+        event: RowEvent,
+        table: &mut impl RowControl,
+    ) -> Option<TableAction<R::Key>> {
+        let row_count = self.sorted_indices.len().min(self.item_count);
+        match event {
+            RowEvent::Select(RowPress {
+                row_index,
+                shift,
+                command,
+                ..
+            }) => (row_index < row_count).then(|| {
+                let mods = SelectionModifiers {
+                    shift,
+                    command,
+                    alt: false, // RowPress doesn't track alt yet
+                };
+                TableAction::Select((self.id_getter)(row_index), mods)
+            }),
+            RowEvent::Activate(press) => (press.row_index < row_count)
+                .then(|| TableAction::Activate((self.id_getter)(press.row_index))),
+            RowEvent::Key(key) => {
+                let RowKey::Character(typed) = key.key else {
+                    return None;
+                };
+                let row =
+                    type_select::next_match(self.first_chars.len(), key.row_index, typed, |row| {
+                        self.first_chars[row].map(|c| c.to_string().into())
+                    })?;
+                table.focus_row(row);
+                Some(TableAction::Select(
+                    (self.id_getter)(row),
+                    SelectionModifiers::NONE,
+                ))
+            }
+        }
+    }
+
     /// Effective layout direction: the app's override if set, otherwise
     /// auto-detected from the column header titles (never row/cell content —
     /// an Arabic user's habits are RTL even if the table's data isn't).
@@ -1013,8 +915,9 @@ where
 
     // Clone data references for closures (using sorted indices)
     let data_len = data.len();
-    let data_for_id: Vec<R::Key> = data.iter().map(|r| r.key()).collect();
-    let data_for_sel: Vec<R::Key> = data.iter().map(|r| r.key()).collect();
+    // One copy of the keys, shared by the selection check and the id getter.
+    let keys: Arc<Vec<R::Key>> = Arc::new(data.iter().map(|r| r.key()).collect());
+    let keys_for_sel = Arc::clone(&keys);
 
     // Clone sorted indices for closures
     let sorted_for_sel = sorted_indices.clone();
@@ -1025,7 +928,7 @@ where
     let selection_fn = Box::new(move |visual_idx: usize| {
         if visual_idx < sorted_for_sel.len() {
             let data_idx = sorted_for_sel[visual_idx];
-            selection_clone.is_selected(&data_for_sel[data_idx])
+            selection_clone.is_selected(&keys_for_sel[data_idx])
         } else {
             false
         }
@@ -1034,8 +937,20 @@ where
     // Create ID getter closure (uses visual index -> data index mapping)
     let id_getter = Box::new(move |visual_idx: usize| {
         let data_idx = sorted_for_id[visual_idx];
-        data_for_id[data_idx].clone()
+        keys[data_idx].clone()
     });
+
+    // Type-to-jump matches the column the table is sorted by, else the first column.
+    let jump_column = sort_order
+        .primary_column()
+        .or_else(|| columns.first().map(|c| &*c.key));
+    let first_chars = match jump_column {
+        Some(column) => sorted_indices
+            .iter()
+            .map(|&data_idx| data[data_idx].cell(column).as_str().chars().next())
+            .collect(),
+        None => Vec::new(),
+    };
 
     TableView::<State, R, RowView, F, H, Sel> {
         phantom: PhantomData,
@@ -1049,6 +964,7 @@ where
         handler,
         selection_fn,
         id_getter,
+        first_chars,
         _sel: PhantomData,
     }
 }
@@ -1056,14 +972,6 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn view_id_conversion() {
-        let idx = 42usize;
-        let view_id = view_id_for_row(idx);
-        let back = row_index_for_view_id(view_id);
-        assert_eq!(idx, back);
-    }
 
     #[test]
     fn virtual_table_action_select() {

@@ -5,7 +5,6 @@
 //! Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
 //! (compatible with the Xilem licence).
 
-pub mod app_menu;
 pub mod calendar_picker;
 pub mod chart;
 pub mod components;

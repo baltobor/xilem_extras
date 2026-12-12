@@ -299,7 +299,7 @@ impl StockChartWidget {
         for i in 0..=4 {
             let y = chart.y0 + (i as f64 / 4.0) * chart.height();
             let line = Line::new(Point::new(0.0, y), Point::new(self.size.width, y));
-            painter.stroke(&line, &stroke, self.style.grid_color).draw();
+            painter.stroke(line, &stroke, self.style.grid_color).draw();
         }
     }
 
@@ -354,7 +354,7 @@ impl StockChartWidget {
             let y_high = self.price_to_y(bar.high, &chart);
             let y_low = self.price_to_y(bar.low, &chart);
             let wick = Line::new(Point::new(x, y_high), Point::new(x, y_low));
-            painter.stroke(&wick, &stroke, color).draw();
+            painter.stroke(wick, &stroke, color).draw();
 
             // Body (open to close)
             let y_open = self.price_to_y(bar.open, &chart);
@@ -395,15 +395,15 @@ impl StockChartWidget {
 
             // Vertical line (high to low)
             let vert = Line::new(Point::new(x, y_high), Point::new(x, y_low));
-            painter.stroke(&vert, &stroke, color).draw();
+            painter.stroke(vert, &stroke, color).draw();
 
             // Left tick (open)
             let open_tick = Line::new(Point::new(x - tick_width, y_open), Point::new(x, y_open));
-            painter.stroke(&open_tick, &stroke, color).draw();
+            painter.stroke(open_tick, &stroke, color).draw();
 
             // Right tick (close)
             let close_tick = Line::new(Point::new(x, y_close), Point::new(x + tick_width, y_close));
-            painter.stroke(&close_tick, &stroke, color).draw();
+            painter.stroke(close_tick, &stroke, color).draw();
         }
     }
 
@@ -484,7 +484,7 @@ impl StockChartWidget {
             Point::new(pos.x, self.size.height),
         );
         painter
-            .stroke(&vert, &stroke, self.style.crosshair_color)
+            .stroke(vert, &stroke, self.style.crosshair_color)
             .draw();
 
         // Horizontal line at close price
@@ -494,7 +494,7 @@ impl StockChartWidget {
             Point::new(self.size.width, y_close),
         );
         painter
-            .stroke(&horiz, &stroke, self.style.crosshair_color)
+            .stroke(horiz, &stroke, self.style.crosshair_color)
             .draw();
 
         // Dot at intersection
@@ -581,12 +581,12 @@ impl Widget for StockChartWidget {
     ) -> Length {
         match axis {
             Axis::Horizontal => match len_req {
-                LenReq::FitContent(available) => Length::px(available.get().min(800.0).max(200.0)),
+                LenReq::FitContent(available) => Length::px(available.get().clamp(200.0, 800.0)),
                 LenReq::MinContent => Length::px(200.0),
                 LenReq::MaxContent => Length::px(800.0),
             },
             Axis::Vertical => match len_req {
-                LenReq::FitContent(available) => Length::px(available.get().min(400.0).max(150.0)),
+                LenReq::FitContent(available) => Length::px(available.get().clamp(150.0, 400.0)),
                 LenReq::MinContent => Length::px(150.0),
                 LenReq::MaxContent => Length::px(400.0),
             },

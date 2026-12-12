@@ -7,17 +7,25 @@
 
 //! Xilem view for the SVG icon widget.
 
+#![allow(deprecated, reason = "kept until the deprecated widgets are removed")]
+
 use xilem::core::{MessageCtx, MessageResult, Mut, View, ViewMarker};
 use xilem::{Pod, ViewCtx};
 
 use crate::masonry::components::svg_icon::{SvgIcon, SvgIconWidget};
 
 /// Xilem view for an SVG icon.
+#[deprecated(
+    note = "mainline xilem has it: use `xilem::view::svg` (widget: `masonry::widgets::Svg`), or `vector_icon` for small icons. It will be removed in one of the next updates."
+)]
 pub struct SvgIconView {
     icon: SvgIcon,
 }
 
 /// Creates an SVG icon view.
+#[deprecated(
+    note = "mainline xilem has it: use `xilem::view::svg` (widget: `masonry::widgets::Svg`), or `vector_icon` for small icons. It will be removed in one of the next updates."
+)]
 pub fn svg_icon(icon: SvgIcon) -> SvgIconView {
     SvgIconView { icon }
 }

@@ -269,7 +269,7 @@ impl Widget for CalendarPickerWidget {
 
     fn paint(&mut self, ctx: &mut PaintCtx<'_>, _: &PropertiesRef<'_>, painter: &mut Painter<'_>) {
         let size = ctx.content_box().size();
-        let font_size = (self.cell_size as f32 * 0.45).max(9.0).min(14.0);
+        let font_size = (self.cell_size as f32 * 0.45).clamp(9.0, 14.0);
 
         // Rebuild text layouts if font size changed
         if (font_size - self.cached_font_size).abs() > 0.5 || self.weekday_layouts.is_empty() {
@@ -279,7 +279,7 @@ impl Widget for CalendarPickerWidget {
         // Background
         let bg_rect = Rect::new(0.0, 0.0, size.width, size.height);
         painter
-            .fill(&bg_rect, BG_COLOR)
+            .fill(bg_rect, BG_COLOR)
             .fill_rule(Fill::NonZero)
             .draw();
 
@@ -311,7 +311,7 @@ impl Widget for CalendarPickerWidget {
                 } else {
                     TEXT_DIM
                 };
-                let brushes = [Brush::Solid(color.into())];
+                let brushes = [Brush::Solid(color)];
                 render_text(painter, Affine::translate((tx, ty)), layout, &brushes, true);
             }
         }
@@ -347,30 +347,30 @@ impl Widget for CalendarPickerWidget {
 
                 if bg != Color::TRANSPARENT {
                     let rounded = RoundedRect::from_rect(cell_rect, 4.0);
-                    painter.fill(&rounded, bg).fill_rule(Fill::NonZero).draw();
+                    painter.fill(rounded, bg).fill_rule(Fill::NonZero).draw();
                 }
 
                 // Day number text
                 let day = date.day() as usize;
-                if day >= 1 && day <= 31 {
-                    if let Some(layout) = self.day_layouts.get(day - 1) {
-                        let tw = layout.width() as f64;
-                        let th = layout.height() as f64;
-                        let tx = x + (self.cell_size - tw) / 2.0;
-                        let ty = y + (self.cell_size - th) / 2.0;
+                if (1..=31).contains(&day)
+                    && let Some(layout) = self.day_layouts.get(day - 1)
+                {
+                    let tw = layout.width() as f64;
+                    let th = layout.height() as f64;
+                    let tx = x + (self.cell_size - tw) / 2.0;
+                    let ty = y + (self.cell_size - th) / 2.0;
 
-                        let color = if is_today {
-                            Color::WHITE
-                        } else if !in_month {
-                            TEXT_DIM
-                        } else if is_weekend {
-                            TEXT_WEEKEND
-                        } else {
-                            TEXT_COLOR
-                        };
-                        let brushes = [Brush::Solid(color.into())];
-                        render_text(painter, Affine::translate((tx, ty)), layout, &brushes, true);
-                    }
+                    let color = if is_today {
+                        Color::WHITE
+                    } else if !in_month {
+                        TEXT_DIM
+                    } else if is_weekend {
+                        TEXT_WEEKEND
+                    } else {
+                        TEXT_COLOR
+                    };
+                    let brushes = [Brush::Solid(color)];
+                    render_text(painter, Affine::translate((tx, ty)), layout, &brushes, true);
                 }
             }
         }

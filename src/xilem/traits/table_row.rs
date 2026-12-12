@@ -154,8 +154,8 @@ mod tests {
 
     #[test]
     fn test_cell_value_float() {
-        let v = CellValue::Float(3.14159, 2);
-        assert_eq!(v.as_str(), "3.14");
+        let v = CellValue::Float(2.34567, 2);
+        assert_eq!(v.as_str(), "2.35");
     }
 
     #[test]

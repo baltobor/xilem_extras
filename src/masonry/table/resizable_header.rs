@@ -284,14 +284,14 @@ impl Widget for ResizableHeader {
                         // Only the dragged column changes width; everything
                         // after it shifts as a block for free, since layout()
                         // recomputes every x_offset from column_widths.
-                        if let Some(w) = self.column_widths.get_mut(divider_idx) {
-                            if *w != new_width {
-                                *w = new_width;
-                                // Only now — an actual width change, not
-                                // just a click — does this divider become
-                                // the `FixedViewport` protection anchor.
-                                self.last_resized_index = Some(divider_idx);
-                            }
+                        if let Some(w) = self.column_widths.get_mut(divider_idx)
+                            && *w != new_width
+                        {
+                            *w = new_width;
+                            // Only now — an actual width change, not
+                            // just a click — does this divider become
+                            // the `FixedViewport` protection anchor.
+                            self.last_resized_index = Some(divider_idx);
                         }
 
                         ctx.request_layout();
@@ -330,11 +330,9 @@ impl Widget for ResizableHeader {
                 ctx.request_layout();
                 ctx.request_render();
             }
-            PointerEvent::Leave(..) => {
-                if self.hovered_divider.is_some() {
-                    self.hovered_divider = None;
-                    ctx.request_render();
-                }
+            PointerEvent::Leave(..) if self.hovered_divider.is_some() => {
+                self.hovered_divider = None;
+                ctx.request_render();
             }
             _ => {}
         }

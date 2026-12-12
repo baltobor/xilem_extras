@@ -7,6 +7,8 @@
 
 //! Floating dropdown layer for selection.
 
+#![allow(deprecated, reason = "kept until the deprecated widgets are removed")]
+
 use tracing::{Span, trace_span};
 use xilem::masonry::accesskit::{Node, Role};
 use xilem::masonry::imaging::Painter;
@@ -35,6 +37,9 @@ const BORDER_COLOR: Color = Color::from_rgba8(0x50, 0x4E, 0x4A, 0xFF);
 /// Implements [`Subwindow`] to capture pointer events and dismiss on
 /// click-outside. When an option is clicked, it submits a [`DropdownSelectAction`]
 /// action on behalf of the creator widget and removes itself.
+#[deprecated(
+    note = "mainline masonry has it: use `masonry::subwindows::SelectorMenu`. It will be removed in one of the next updates."
+)]
 pub struct SelectDropdown {
     creator: WidgetId,
     children: Vec<WidgetPod<dyn Widget>>,
@@ -136,10 +141,10 @@ impl Widget for SelectDropdown {
         _props: &mut PropertiesMut<'_>,
         event: &TextEvent,
     ) {
-        if let TextEvent::WindowFocusChange(false) = event {
-            if let Some(id) = ctx.subwindow_id() {
-                ctx.remove_subwindow(id);
-            }
+        if let TextEvent::WindowFocusChange(false) = event
+            && let Some(id) = ctx.subwindow_id()
+        {
+            ctx.remove_subwindow(id);
         }
     }
 
