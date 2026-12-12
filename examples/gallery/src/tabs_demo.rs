@@ -133,7 +133,7 @@ pub fn tabs_demo(model: &mut AppModel) -> impl WidgetView<AppModel> + use<'_> {
     // Build the tab bar using the library component
     let show_nav = model.demo_show_tab_nav;
     let tab_bar = TabBar::new(&model.demo_tabs, active_idx)
-        .colors(colors.clone())
+        .colors(colors)
         .show_nav_buttons(show_nav)
         .on_select(|model: &mut AppModel, idx| {
             model.demo_active_tab = idx;

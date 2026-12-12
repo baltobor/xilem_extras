@@ -115,10 +115,10 @@ impl Widget for ContextMenuDropdown {
         _props: &mut PropertiesMut<'_>,
         event: &TextEvent,
     ) {
-        if let TextEvent::WindowFocusChange(false) = event {
-            if let Some(id) = ctx.subwindow_id() {
-                ctx.remove_subwindow(id);
-            }
+        if let TextEvent::WindowFocusChange(false) = event
+            && let Some(id) = ctx.subwindow_id()
+        {
+            ctx.remove_subwindow(id);
         }
     }
 

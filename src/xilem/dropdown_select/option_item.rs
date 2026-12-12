@@ -7,7 +7,7 @@
 
 //! A single selectable option inside a dropdown.
 
-#![allow(deprecated)]
+#![allow(deprecated, reason = "kept until the deprecated widgets are removed")]
 
 use std::any::TypeId;
 use std::sync::Arc;
@@ -126,9 +126,8 @@ impl Widget for SelectOptionItem {
     }
 
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
-        match event {
-            Update::HoveredChanged(_) => ctx.request_paint_only(),
-            _ => {}
+        if let Update::HoveredChanged(_) = event {
+            ctx.request_paint_only()
         }
     }
 

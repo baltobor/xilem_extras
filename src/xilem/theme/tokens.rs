@@ -5,9 +5,9 @@
 //! Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
 //! (compatible with the Xilem licence).
 
-/// Spacing and sizing constants for consistent UI layout.
-///
-/// These tokens follow an 8px grid system for visual harmony.
+//! Spacing and sizing constants for consistent UI layout.
+//!
+//! These tokens follow an 8px grid system for visual harmony.
 
 /// Base unit for spacing calculations.
 pub const SPACING_UNIT: f64 = 8.0;
@@ -72,10 +72,10 @@ mod tests {
 
     #[test]
     fn spacing_progression() {
-        assert!(SPACING_XS < SPACING_SM);
-        assert!(SPACING_SM < SPACING_MD);
-        assert!(SPACING_MD < SPACING_LG);
-        assert!(SPACING_LG < SPACING_XL);
+        const { assert!(SPACING_XS < SPACING_SM) };
+        const { assert!(SPACING_SM < SPACING_MD) };
+        const { assert!(SPACING_MD < SPACING_LG) };
+        const { assert!(SPACING_LG < SPACING_XL) };
     }
 
     #[test]
@@ -88,13 +88,13 @@ mod tests {
 
     #[test]
     fn icon_size_progression() {
-        assert!(ICON_SIZE_SM < ICON_SIZE_MD);
-        assert!(ICON_SIZE_MD < ICON_SIZE_LG);
+        const { assert!(ICON_SIZE_SM < ICON_SIZE_MD) };
+        const { assert!(ICON_SIZE_MD < ICON_SIZE_LG) };
     }
 
     #[test]
     fn text_size_progression() {
-        assert!(TEXT_SIZE_SM < TEXT_SIZE_MD);
-        assert!(TEXT_SIZE_MD < TEXT_SIZE_LG);
+        const { assert!(TEXT_SIZE_SM < TEXT_SIZE_MD) };
+        const { assert!(TEXT_SIZE_MD < TEXT_SIZE_LG) };
     }
 }

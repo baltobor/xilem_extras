@@ -50,22 +50,6 @@ use xilem_extras::xilem::theme::Theme;
 // Material Symbols font
 use xilem_material_icons::FONT_DATA;
 
-// Some styling. Demo-only fallbacks; the gallery now derives all
-// colours from `xilem_extras::xilem::theme::Theme` via `model.dark_mode`. These
-// constants stay for the few spots that don't yet thread the
-// theme through (modal content, Linux menu bar) and are otherwise
-// unused.
-#[allow(dead_code)]
-const TEXT_COLOR: Color = Color::from_rgb8(220, 218, 214);
-#[allow(dead_code)]
-const TEXT_SECONDARY: Color = Color::from_rgb8(160, 156, 150);
-#[allow(dead_code)]
-const BG_NAV: Color = Color::from_rgb8(45, 43, 40);
-#[allow(dead_code)]
-const BG_HOVER: Color = Color::from_rgb8(55, 52, 48);
-#[allow(dead_code)]
-const BG_ACTIVE: Color = Color::from_rgb8(65, 62, 58);
-
 // MARK: - Menu builder
 
 /// The gallery's menu bar: plain data, rebuilt with the model so check marks follow it.

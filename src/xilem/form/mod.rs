@@ -19,7 +19,7 @@
 //! background.
 //!
 //! Sections are built with `form_section(header, content)`,
-//! which uses [`crate::group_box`] under the hood — the header
+//! which uses [`group_box`](crate::xilem::components::group_box()) under the hood — the header
 //! label colour is derived from the section background via APCA
 //! perceptual contrast, so any tint stays readable.
 //!

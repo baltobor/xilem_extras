@@ -41,13 +41,13 @@ pub trait RowLoader {
 pub trait RowControl {
     /// Sets the number of rows.
     fn set_item_count(&mut self, count: usize);
-    /// Sets the height of the rows.
+    /// Switches between rows of one fixed height and rows as high as their content.
     fn set_row_height(&mut self, height: RowHeight);
-    /// See [`VirtualRows::set_hover_color`].
+    /// See [`RowOptions::hover_color`](super::RowOptions::hover_color).
     fn set_hover_color(&mut self, color: Option<Color>);
-    /// See [`VirtualRows::set_reported_keys`].
+    /// See [`RowOptions::reported_keys`](super::RowOptions::reported_keys).
     fn set_reported_keys(&mut self, keys: ReportedKeys);
-    /// The focused row.
+    /// The row the keyboard continues from; `None` until a row was clicked or reached.
     fn focused_row(&mut self) -> Option<usize>;
     /// Focuses `row` and scrolls it into view (see [`VirtualRows::focus_row`]).
     fn focus_row(&mut self, row: usize);
@@ -58,7 +58,8 @@ pub trait RowControl {
 impl<W: RowHost> RowLoader for WidgetMut<'_, W> {
     fn will_handle_action(&mut self, action: &RowRangeAction) {
         let rows = self.widget.rows();
-        rows.slots.will_handle_action(&mut rows.state, action);
+        rows.slots
+            .will_handle_action(&mut rows.viewport.state, action);
         self.ctx.request_layout();
     }
 
@@ -69,13 +70,15 @@ impl<W: RowHost> RowLoader for WidgetMut<'_, W> {
     #[track_caller]
     fn add_row(&mut self, index: usize, row: NewWidget<dyn Widget>) {
         let rows = self.widget.rows();
-        rows.slots.add(&mut self.ctx, &rows.state, index, row);
+        rows.slots
+            .add(&mut self.ctx, &rows.viewport.state, index, row);
     }
 
     #[track_caller]
     fn remove_row(&mut self, index: usize) {
         let rows = self.widget.rows();
-        rows.slots.remove(&mut self.ctx, &rows.state, index);
+        rows.slots
+            .remove(&mut self.ctx, &rows.viewport.state, index);
     }
 
     fn row_mut(&mut self, index: usize) -> Option<WidgetMut<'_, dyn Widget>> {
@@ -95,12 +98,12 @@ impl<W: RowHost> RowControl for WidgetMut<'_, W> {
     }
 
     fn set_hover_color(&mut self, color: Option<Color>) {
-        self.widget.rows().set_hover_color(color);
+        self.widget.rows().options.hover_color = color;
         self.ctx.request_render();
     }
 
     fn set_reported_keys(&mut self, keys: ReportedKeys) {
-        self.widget.rows().set_reported_keys(keys);
+        self.widget.rows().options.reported_keys = keys;
     }
 
     fn focused_row(&mut self) -> Option<usize> {

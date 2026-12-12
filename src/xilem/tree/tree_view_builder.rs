@@ -7,7 +7,7 @@
 
 //! Batteries-included tree view with keyboard navigation.
 //!
-//! A forest (see [`forest`](super::forest())) whose rows are `disclosure_row`s: chevron, icon,
+//! A forest (see [`forest`](super::forest())) whose rows are [`DisclosureRow`](super::DisclosureRow)s: chevron, icon,
 //! label, selection highlight, context menu and inline renaming. Scrolling, keyboard and
 //! type-to-jump come from the rows all list-like views share
 //! ([`RowsView`](crate::xilem::list::RowsView)); only rows near the viewport become widgets.

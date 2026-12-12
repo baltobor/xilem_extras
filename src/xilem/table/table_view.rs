@@ -12,7 +12,7 @@
 //!    - Manages row view lifecycle (build/rebuild/teardown)
 //!    - Routes messages to child row views
 //!    - Handles TableAction for user interactions
-//!                   Creates & manages
+//!    - Creates and manages the widget below
 //!
 //!  TableWidget (Masonry Widget layer)
 //!    - Internal scroll state management (anchor-based)
@@ -564,15 +564,14 @@ where
                         .columns
                         .iter()
                         .find(|c| c.key == header_click.column_key)
+                        && col.sortable
                     {
-                        if col.sortable {
-                            let current_dir = self.sort_order.direction_for(&col.key);
-                            let new_dir = current_dir
-                                .map(|dir| dir.toggle())
-                                .unwrap_or(SortDirection::Ascending);
-                            (self.handler)(app_state, TableAction::Sort(col.key.clone(), new_dir));
-                            return MessageResult::Action(());
-                        }
+                        let current_dir = self.sort_order.direction_for(&col.key);
+                        let new_dir = current_dir
+                            .map(|dir| dir.toggle())
+                            .unwrap_or(SortDirection::Ascending);
+                        (self.handler)(app_state, TableAction::Sort(col.key.clone(), new_dir));
+                        return MessageResult::Action(());
                     }
                     return MessageResult::Nop;
                 }

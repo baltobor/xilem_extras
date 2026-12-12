@@ -7,7 +7,7 @@
 
 //! SVG icon widget and data type.
 
-#![allow(deprecated)]
+#![allow(deprecated, reason = "kept until the deprecated widgets are removed")]
 
 use std::any::TypeId;
 
@@ -25,7 +25,7 @@ use xilem::masonry::peniko::Color;
 
 /// How the icon scales relative to its container.
 #[deprecated(
-    note = "mainline xilem has it: use `xilem::view::svg` (widget: `masonry::widgets::Svg`). It will be removed in one of the next updates."
+    note = "mainline xilem has it: use `xilem::view::svg` (widget: `masonry::widgets::Svg`), or `vector_icon` for small icons. It will be removed in one of the next updates."
 )]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ScaleMode {
@@ -36,7 +36,7 @@ pub enum ScaleMode {
 
 /// An SVG icon defined by a BezPath.
 #[deprecated(
-    note = "mainline xilem has it: use `xilem::view::svg` (widget: `masonry::widgets::Svg`). It will be removed in one of the next updates."
+    note = "mainline xilem has it: use `xilem::view::svg` (widget: `masonry::widgets::Svg`), or `vector_icon` for small icons. It will be removed in one of the next updates."
 )]
 #[derive(Debug, Clone)]
 pub struct SvgIcon {
@@ -143,7 +143,7 @@ impl SvgIcon {
 
 /// Widget that renders an SVG icon.
 #[deprecated(
-    note = "mainline xilem has it: use `xilem::view::svg` (widget: `masonry::widgets::Svg`). It will be removed in one of the next updates."
+    note = "mainline xilem has it: use `xilem::view::svg` (widget: `masonry::widgets::Svg`), or `vector_icon` for small icons. It will be removed in one of the next updates."
 )]
 pub struct SvgIconWidget {
     pub(crate) icon: SvgIcon,

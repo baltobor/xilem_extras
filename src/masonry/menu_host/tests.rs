@@ -196,7 +196,11 @@ fn hovering_a_submenu_opens_it_beside_its_row() {
     let bar = content_rect(&harness).y0;
     click(&mut harness, Point::new(20., bar / 2.));
     // The open menu is the second subwindow (the first is the window content).
-    let panel = harness.render_root().get_subwindow_root(1).ctx().bounding_box();
+    let panel = harness
+        .render_root()
+        .get_subwindow_root(1)
+        .ctx()
+        .bounding_box();
     // Rows: New, Delete All, separator (9 px), Open Recent. A row is about as high as the bar.
     let row = bar;
     let recent_y = panel.y0 + 4. + 2. * row + 9. + row / 2.;

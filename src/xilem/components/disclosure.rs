@@ -9,12 +9,10 @@ use std::f64::consts::FRAC_PI_2;
 
 use xilem::masonry::imaging::Painter;
 use xilem::masonry::kurbo::{Affine, BezPath, Stroke};
-use xilem::masonry::layout::AsUnit;
 use xilem::masonry::peniko::Color;
-use xilem::masonry::properties::Dimensions;
-use xilem::style::Style as _;
-use xilem::view::{canvas, sized_box};
 use xilem::{AnyWidgetView, WidgetView};
+
+use crate::xilem_masonry::components::vector_icon;
 
 /// Default icon size, matching `xilem_material_icons::ICON_SIZE_SM` (the
 /// size this component used before switching to a vector chevron).
@@ -92,8 +90,7 @@ impl Disclosure {
     pub fn build<State: 'static, Action: 'static>(self) -> Box<AnyWidgetView<State, Action>> {
         let color = self.color.unwrap_or(Color::WHITE);
         let (size, is_expanded) = (f64::from(self.size), self.is_expanded);
-        // Mainline's `svg` draws a bitmap that blurs on high-density screens; strokes stay sharp.
-        let arrow = canvas(move |_: &mut State, _, scene, area| {
+        vector_icon(size, size, move |scene| {
             let mut path = BezPath::new();
             path.move_to((-0.125 * size, -0.25 * size));
             path.line_to((0.125 * size, 0.0));
@@ -101,12 +98,10 @@ impl Disclosure {
             let turn = Affine::rotate(if is_expanded { FRAC_PI_2 } else { 0.0 });
             Painter::new(scene)
                 .stroke(path, &Stroke::new(size / 12.0), color)
-                .transform(turn.then_translate((area / 2.0).to_vec2()))
+                .transform(turn.then_translate((size / 2.0, size / 2.0).into()))
                 .draw();
-        });
-        sized_box(arrow)
-            .dims(Dimensions::fixed(size.px(), size.px()))
-            .boxed()
+        })
+        .boxed()
     }
 }
 

@@ -7,7 +7,7 @@
 
 //! Xilem view for the switch widget.
 
-#![allow(deprecated)]
+#![allow(deprecated, reason = "kept until the deprecated widgets are removed")]
 
 use std::marker::PhantomData;
 

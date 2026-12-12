@@ -13,7 +13,7 @@ use xilem::masonry::imaging::Painter;
 use xilem::masonry::kurbo::{Point, Rect, RoundedRect, Size};
 use xilem::masonry::peniko::Color;
 
-use super::RowScrollState;
+use super::state::RowScrollState;
 
 /// Width of the built-in scrollbar.
 pub const SCROLLBAR_WIDTH: f64 = 8.0;
@@ -23,9 +23,9 @@ const SCROLLBAR_CORNER_RADIUS: f64 = 4.0;
 /// Scrollbar colours.
 #[derive(Debug, Clone, Copy)]
 pub struct ScrollbarColors {
-    /// Track.
+    /// Behind the thumb, over the full height.
     pub track: Color,
-    /// Thumb.
+    /// The part that is dragged.
     pub thumb: Color,
     /// Thumb while hovered or dragged.
     pub thumb_hover: Color,
@@ -44,7 +44,6 @@ impl Default for ScrollbarColors {
 /// The scrollbar's state; its track is set by every layout.
 #[derive(Debug, Default)]
 pub(super) struct Scrollbar {
-    pub(super) colors: ScrollbarColors,
     track: Rect,
     hovered: bool,
     dragging: bool,
@@ -111,17 +110,22 @@ impl Scrollbar {
     }
 
     /// Paints track and thumb when the rows do not fit.
-    pub(super) fn paint(&self, painter: &mut Painter<'_>, state: &RowScrollState) {
+    pub(super) fn paint(
+        &self,
+        painter: &mut Painter<'_>,
+        state: &RowScrollState,
+        colors: &ScrollbarColors,
+    ) {
         if state.content_height() <= state.viewport_height() {
             return;
         }
         let track = RoundedRect::from_rect(self.track, SCROLLBAR_CORNER_RADIUS);
-        painter.fill(track, self.colors.track).draw();
+        painter.fill(track, colors.track).draw();
         let thumb = RoundedRect::from_rect(self.thumb(state), SCROLLBAR_CORNER_RADIUS);
         let thumb_color = if self.dragging || self.hovered {
-            self.colors.thumb_hover
+            colors.thumb_hover
         } else {
-            self.colors.thumb
+            colors.thumb
         };
         painter.fill(thumb, thumb_color).draw();
     }

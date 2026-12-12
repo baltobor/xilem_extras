@@ -7,7 +7,7 @@
 
 //! Dropdown select widget that opens a dropdown list when clicked.
 
-#![allow(deprecated)]
+#![allow(deprecated, reason = "kept until the deprecated widgets are removed")]
 
 use std::any::TypeId;
 use std::sync::Arc;
@@ -178,10 +178,8 @@ impl Widget for DropdownSelect {
                     ctx.capture_pointer();
                 }
             }
-            PointerEvent::Up(PointerButtonEvent { .. }) => {
-                if ctx.is_active() && ctx.is_hovered() {
-                    self.toggle_dropdown(ctx);
-                }
+            PointerEvent::Up(PointerButtonEvent { .. }) if ctx.is_active() && ctx.is_hovered() => {
+                self.toggle_dropdown(ctx);
             }
             _ => (),
         }
@@ -194,12 +192,12 @@ impl Widget for DropdownSelect {
         event: &TextEvent,
     ) {
         match event {
-            TextEvent::Keyboard(event) if event.state.is_up() => {
-                if matches!(&event.key, Key::Character(c) if c == " ")
-                    || event.key == Key::Named(NamedKey::Enter)
-                {
-                    self.toggle_dropdown(ctx);
-                }
+            TextEvent::Keyboard(event)
+                if event.state.is_up()
+                    && (matches!(&event.key, Key::Character(c) if c == " ")
+                        || event.key == Key::Named(NamedKey::Enter)) =>
+            {
+                self.toggle_dropdown(ctx);
             }
             _ => (),
         }

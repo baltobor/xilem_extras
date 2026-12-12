@@ -13,11 +13,10 @@
 
 use masonry::layout::{AsUnit, Length};
 use xilem::masonry::peniko::Color;
-use xilem::masonry::properties::ObjectFit;
 use xilem::style::Style;
-use xilem::view::{CrossAxisAlignment, FlexExt, flex_col, label, svg};
+use xilem::view::{CrossAxisAlignment, FlexExt, flex_col, label};
 use xilem::{AnyWidgetView, WidgetView};
-use xilem_extras::xilem::components::{ferris_svg, rust_gear_svg};
+use xilem_extras::xilem::components::{ferris_icon, rust_gear_icon};
 use xilem_extras::xilem::menu_items::{BoxedMenuEntry, MenuItems, menu_item, separator};
 use xilem_extras::xilem::theme::Theme;
 use xilem_extras::xilem::traits::Keyed;
@@ -57,13 +56,9 @@ pub fn tree_view_demo(model: &mut AppModel) -> impl WidgetView<AppModel, ()> + u
                             .color(FOLDER_FG),
                     ))
                 } else if node.name == "Cargo.toml" {
-                    Some(Box::new(
-                        svg(ferris_svg(13.0, RUST_FG)).fit(ObjectFit::None),
-                    ))
+                    Some(Box::new(ferris_icon(13.0, RUST_FG)))
                 } else if node.name.ends_with(".rs") {
-                    Some(Box::new(
-                        svg(rust_gear_svg(13.0, RUST_FG)).fit(ObjectFit::None),
-                    ))
+                    Some(Box::new(rust_gear_icon(13.0, RUST_FG)))
                 } else {
                     Some(Box::new(
                         label(icons::DESCRIPTION)
@@ -144,6 +139,10 @@ pub fn tree_view_demo(model: &mut AppModel) -> impl WidgetView<AppModel, ()> + u
     .background_color(theme.page_bg())
 }
 
+#[expect(
+    clippy::ptr_arg,
+    reason = "`on_action` passes the key type of the tree"
+)]
 fn default_handler(model: &mut AppModel, id: &String, action: TreeAction) {
     match action {
         TreeAction::Toggle => model.toggle_tree_node(id),

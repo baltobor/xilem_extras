@@ -112,12 +112,12 @@ where
         }
 
         for (i, (child, prev_child)) in self.children.iter().zip(prev.children.iter()).enumerate() {
-            if let Some(state) = view_state.get_mut(i) {
-                if let Some(mut child_element) = ResizableHeader::child_mut(&mut element, i) {
-                    ctx.with_id(ViewId::new(i as u64), |ctx| {
-                        child.rebuild(prev_child, state, ctx, child_element.downcast(), app_state);
-                    });
-                }
+            if let Some(state) = view_state.get_mut(i)
+                && let Some(mut child_element) = ResizableHeader::child_mut(&mut element, i)
+            {
+                ctx.with_id(ViewId::new(i as u64), |ctx| {
+                    child.rebuild(prev_child, state, ctx, child_element.downcast(), app_state);
+                });
             }
         }
     }
@@ -129,12 +129,12 @@ where
         mut element: Mut<'_, Self::Element>,
     ) {
         for (i, child) in self.children.iter().enumerate() {
-            if let Some(state) = view_state.get_mut(i) {
-                if let Some(mut child_element) = ResizableHeader::child_mut(&mut element, i) {
-                    ctx.with_id(ViewId::new(i as u64), |ctx| {
-                        child.teardown(state, ctx, child_element.downcast());
-                    });
-                }
+            if let Some(state) = view_state.get_mut(i)
+                && let Some(mut child_element) = ResizableHeader::child_mut(&mut element, i)
+            {
+                ctx.with_id(ViewId::new(i as u64), |ctx| {
+                    child.teardown(state, ctx, child_element.downcast());
+                });
             }
         }
     }
@@ -156,10 +156,9 @@ where
                 let idx = id.routing_id() as usize;
                 if let (Some(child), Some(state)) =
                     (self.children.get(idx), view_state.get_mut(idx))
+                    && let Some(mut child_element) = ResizableHeader::child_mut(&mut element, idx)
                 {
-                    if let Some(mut child_element) = ResizableHeader::child_mut(&mut element, idx) {
-                        return child.message(state, message, child_element.downcast(), app_state);
-                    }
+                    return child.message(state, message, child_element.downcast(), app_state);
                 }
                 MessageResult::Stale
             }

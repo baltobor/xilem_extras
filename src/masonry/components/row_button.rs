@@ -92,7 +92,7 @@ impl Widget for RowButton {
                 if ctx.is_handled() {
                     return;
                 }
-                self.click_count = state.count as u8;
+                self.click_count = state.count;
                 self.modifiers = state.modifiers;
                 self.position = Point::new(state.position.x, state.position.y);
                 ctx.capture_pointer();
@@ -120,17 +120,17 @@ impl Widget for RowButton {
         event: &TextEvent,
     ) {
         match event {
-            TextEvent::Keyboard(event) if event.state.is_up() => {
-                if matches!(&event.key, Key::Character(c) if c == " ")
-                    || event.key == Key::Named(NamedKey::Enter)
-                {
-                    ctx.submit_action::<Self::Action>(RowButtonPress {
-                        button: None,
-                        click_count: 1,
-                        modifiers: event.modifiers,
-                        position: Point::ZERO,
-                    });
-                }
+            TextEvent::Keyboard(event)
+                if event.state.is_up()
+                    && (matches!(&event.key, Key::Character(c) if c == " ")
+                        || event.key == Key::Named(NamedKey::Enter)) =>
+            {
+                ctx.submit_action::<Self::Action>(RowButtonPress {
+                    button: None,
+                    click_count: 1,
+                    modifiers: event.modifiers,
+                    position: Point::ZERO,
+                });
             }
             _ => (),
         }

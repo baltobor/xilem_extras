@@ -24,9 +24,6 @@ xilem_material_icons = { git = "https://github.com/baltobor/xilem_material_icons
 chrono = "0.4"
 tracing = "0.1"
 smallvec = "1"
-# The SVG data behind mainline's `svg` view; same version as mainline
-usvg = "0.47.0"
-dark-light = "2.0"
 
 [dev-dependencies]
 masonry = { git = "https://github.com/linebender/xilem", branch = "main", features = ["testing"] }

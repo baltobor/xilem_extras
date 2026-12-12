@@ -13,7 +13,7 @@
 //! 2. [`forest`] — a list over the flattened, visible nodes of several roots, with the
 //!    tree keys (Left, Right, Space). [`tree`] is a forest with one root.
 //! 3. [`tree_view`] / [`tree_forest_view`] / [`TreeView`] — the batteries-included tree:
-//!    a forest whose rows are [`disclosure_row`]s with icons, selection highlight,
+//!    a forest whose rows are [`DisclosureRow`]s with icons, selection highlight,
 //!    context menu and inline renaming. Use this.
 //!
 //! All of them get keyboard navigation, scrolling and type-to-jump from the list.
@@ -41,5 +41,5 @@ pub use tree_view_builder::{
 };
 
 // Primitives — exposed for power users building custom tree-like views.
-pub use disclosure_row::{DEFAULT_CHEVRON_COL_WIDTH, DEFAULT_INDENT_PER_DEPTH, disclosure_row};
+pub use disclosure_row::{DEFAULT_CHEVRON_COL_WIDTH, DEFAULT_INDENT_PER_DEPTH, DisclosureRow};
 pub use flatten::{FlattenedNode, flatten_forest_with_parents, flatten_tree_with_parents, node_at};

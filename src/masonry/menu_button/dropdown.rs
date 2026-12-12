@@ -201,34 +201,26 @@ impl Widget for MenuDropdown {
                     // Only close the old submenu if we're hovering a different item
                     // (not when pointer moves into empty space — user may be
                     // moving toward the submenu popup).
-                    if hovering_any_child {
-                        if let Some(old_layer_id) = self.submenu_layer_id.take() {
-                            ctx.remove_subwindow(old_layer_id);
-                        }
+                    if hovering_any_child && let Some(old_layer_id) = self.submenu_layer_id.take() {
+                        ctx.remove_subwindow(old_layer_id);
                     }
 
                     // Open new submenu if hovering over a submenu item
-                    if let Some(idx) = new_hovered {
-                        if let Some(Some(children)) = self.submenu_data.get(idx) {
-                            if let Some((origin, _size)) = self.child_rects.get(idx) {
-                                let mut submenu = Self::build_submenu(
-                                    ctx.widget_id(),
-                                    self.creator,
-                                    idx,
-                                    children,
-                                );
-                                submenu.menu_dropdown_subwindow = ctx.subwindow_id();
-                                let submenu_pos = ctx.to_window(Point::ORIGIN)
-                                    + Point::new(ctx.border_box().size().width + 4.0, origin.y)
-                                        .to_vec2();
+                    if let Some(idx) = new_hovered
+                        && let Some(Some(children)) = self.submenu_data.get(idx)
+                        && let Some((origin, _size)) = self.child_rects.get(idx)
+                    {
+                        let mut submenu =
+                            Self::build_submenu(ctx.widget_id(), self.creator, idx, children);
+                        submenu.menu_dropdown_subwindow = ctx.subwindow_id();
+                        let submenu_pos = ctx.to_window(Point::ORIGIN)
+                            + Point::new(ctx.border_box().size().width + 4.0, origin.y).to_vec2();
 
-                                ctx.create_subwindow(
-                                    SubwindowType::Other,
-                                    NewWidget::new(submenu),
-                                    submenu_pos,
-                                );
-                            }
-                        }
+                        ctx.create_subwindow(
+                            SubwindowType::Other,
+                            NewWidget::new(submenu),
+                            submenu_pos,
+                        );
                     }
 
                     if hovering_any_child {
@@ -539,10 +531,10 @@ impl Widget for SubmenuDropdown {
         _props: &mut PropertiesMut<'_>,
         event: &TextEvent,
     ) {
-        if let TextEvent::WindowFocusChange(false) = event {
-            if let Some(id) = ctx.subwindow_id() {
-                ctx.remove_subwindow(id);
-            }
+        if let TextEvent::WindowFocusChange(false) = event
+            && let Some(id) = ctx.subwindow_id()
+        {
+            ctx.remove_subwindow(id);
         }
     }
 

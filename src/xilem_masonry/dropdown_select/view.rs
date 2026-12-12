@@ -8,7 +8,7 @@
 //! Xilem view for the dropdown select widget.
 
 // Mainline xilem has no view for its `Selector` yet; this one still uses our own widget.
-#![allow(deprecated)]
+#![allow(deprecated, reason = "kept until the deprecated widgets are removed")]
 
 use std::marker::PhantomData;
 

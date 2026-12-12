@@ -5,7 +5,7 @@
 //! Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
 //! (compatible with the Xilem licence).
 
-//! `disclosure_row` — the SwiftUI-style row primitive: indent + chevron + content.
+//! [`DisclosureRow`] — the SwiftUI-style row primitive: indent + chevron + content.
 //!
 //! The chevron is the only thing that toggles expansion (matches SwiftUI's
 //! `DisclosureGroup` default and the user's "chevron-only toggle" requirement).
@@ -38,72 +38,92 @@ pub const DEFAULT_INDENT_PER_DEPTH: f64 = 20.0;
 /// (expandable: chevron + row_button; leaf: transparent placeholder) are
 /// wrapped in a `sized_box` of this width so a leaf at depth N aligns
 /// horizontally with an expandable sibling at the same depth. Override
-/// per-call by passing a different `chevron_col_width` to `disclosure_row`.
+/// per row with [`DisclosureRow::chevron_col_width`].
 pub const DEFAULT_CHEVRON_COL_WIDTH: f64 = 16.0;
 
 /// A row with optional chevron + content, indented by depth.
 ///
-/// - `is_expandable: true` → the chevron column holds a chevron wrapped in
-///   a `row_button` that fires `on_toggle` on primary click. The content
-///   sits to the right and is *not* part of the toggle hit area.
-/// - `is_expandable: false` → the chevron column holds a transparent
-///   placeholder so leaf rows align with their expandable siblings.
-///
-/// Both branches occupy exactly `chevron_col_width` pixels; pass
-/// [`DEFAULT_CHEVRON_COL_WIDTH`] for a sane default. `indent_per_depth`
-/// scales the left padding linearly with `depth`; pass
-/// [`DEFAULT_INDENT_PER_DEPTH`] for the default.
-///
-/// `row_background` paints behind the entire row (chevron column + content).
-/// Use `Color::TRANSPARENT` when you don't want a row-wide highlight; the
-/// `tree_view` builder uses this for full-row selection fills. Note that
-/// for the bg to actually span the *full panel width*, the parent
-/// `flex_col` must use [`CrossAxisAlignment::Stretch`] — otherwise the row
-/// is sized to its content and the bg covers only that.
-///
-/// The function returns a `Box<AnyWidgetView<...>>` so callers building a
-/// `Vec` of heterogeneous rows (different content types per node) can collect
-/// them uniformly.
-pub fn disclosure_row<State, Toggle>(
-    depth: usize,
-    indent_per_depth: f64,
-    chevron_col_width: f64,
-    is_expanded: bool,
-    is_expandable: bool,
-    chevron_color: Color,
-    content: Box<AnyWidgetView<State, ()>>,
-    on_toggle: Toggle,
-    row_background: Color,
-) -> Box<AnyWidgetView<State, ()>>
-where
-    State: 'static,
-    Toggle: Fn(&mut State) + Send + Sync + 'static,
-{
-    let chevron_view: Box<AnyWidgetView<State, ()>> = if is_expandable {
-        let glyph = disclosure(is_expanded).color(chevron_color).build();
-        let btn = row_button(glyph, move |state: &mut State| {
-            on_toggle(state);
-        });
-        Box::new(sized_box(btn).width(chevron_col_width.px()))
-    } else {
-        // Empty label as a transparent stand-in; sized_box pins the column
-        // to the same width as the expandable branch.
-        Box::new(sized_box(label("")).width(chevron_col_width.px()))
-    };
+/// ```ignore
+/// DisclosureRow {
+///     depth: 1,
+///     is_expandable: true,
+///     is_expanded,
+///     ..DisclosureRow::default()
+/// }
+/// .build(content, |state: &mut AppState| state.toggle())
+/// ```
+#[derive(Debug, Clone, Copy)]
+pub struct DisclosureRow {
+    /// How many levels the row is nested; scales the left padding.
+    pub depth: usize,
+    /// With `true`, a chevron toggles the row. With `false`, its column stays empty, so leaf
+    /// rows align with their expandable siblings.
+    pub is_expandable: bool,
+    /// Whether the chevron points down.
+    pub is_expanded: bool,
+    /// Left padding per level, in logical pixels.
+    pub indent: f64,
+    /// Width of the chevron column, taken with and without a chevron.
+    pub chevron_col_width: f64,
+    /// Colour of the chevron.
+    pub chevron_color: Color,
+    /// Painted behind chevron column and content; transparent for none. To span the full
+    /// width of a panel, its `flex_col` must use [`CrossAxisAlignment::Stretch`]; otherwise
+    /// the row is only as wide as its content.
+    pub background: Color,
+}
 
-    let row = flex_row((chevron_view, content))
-        .cross_axis_alignment(CrossAxisAlignment::Center)
-        .gap(4.px())
-        .padding(Padding {
-            top: Length::px(2.0),
-            bottom: Length::px(2.0),
-            left: Length::px(depth as f64 * indent_per_depth),
-            right: Length::px(4.0),
-        });
+impl Default for DisclosureRow {
+    fn default() -> Self {
+        Self {
+            depth: 0,
+            is_expandable: false,
+            is_expanded: false,
+            indent: DEFAULT_INDENT_PER_DEPTH,
+            chevron_col_width: DEFAULT_CHEVRON_COL_WIDTH,
+            chevron_color: Color::WHITE,
+            background: Color::TRANSPARENT,
+        }
+    }
+}
 
-    if row_background != Color::TRANSPARENT {
-        Box::new(row.background_color(row_background))
-    } else {
-        Box::new(row)
+impl DisclosureRow {
+    /// The row around `content`. Only a click on the chevron calls `on_toggle`; clicks on
+    /// the content are its own.
+    ///
+    /// Returns a boxed view, so rows with different content fit into one `Vec`.
+    pub fn build<State: 'static>(
+        self,
+        content: Box<AnyWidgetView<State, ()>>,
+        on_toggle: impl Fn(&mut State) + Send + Sync + 'static,
+    ) -> Box<AnyWidgetView<State, ()>> {
+        let row = flex_row((self.chevron_column(on_toggle), content))
+            .cross_axis_alignment(CrossAxisAlignment::Center)
+            .gap(4.px())
+            .padding(Padding {
+                top: Length::px(2.0),
+                bottom: Length::px(2.0),
+                left: Length::px(self.depth as f64 * self.indent),
+                right: Length::px(4.0),
+            });
+        if self.background == Color::TRANSPARENT {
+            Box::new(row)
+        } else {
+            Box::new(row.background_color(self.background))
+        }
+    }
+
+    fn chevron_column<State: 'static>(
+        self,
+        on_toggle: impl Fn(&mut State) + Send + Sync + 'static,
+    ) -> Box<AnyWidgetView<State, ()>> {
+        let width = self.chevron_col_width.px();
+        if !self.is_expandable {
+            return Box::new(sized_box(label("")).width(width));
+        }
+        let chevron = disclosure(self.is_expanded)
+            .color(self.chevron_color)
+            .build();
+        Box::new(sized_box(row_button(chevron, on_toggle)).width(width))
     }
 }

@@ -7,7 +7,7 @@
 
 //! Synth-style single radio widget.
 
-#![allow(deprecated)]
+#![allow(deprecated, reason = "kept until the deprecated widgets are removed")]
 
 use xilem::masonry::accesskit::{self, Node, Role, Toggled};
 use xilem::masonry::core::{
@@ -90,13 +90,11 @@ impl Widget for RadioWidget {
                 ctx.capture_pointer();
                 ctx.request_render();
             }
-            PointerEvent::Up(PointerButtonEvent { .. }) => {
-                if ctx.is_active() && ctx.is_hovered() {
-                    let new_selected = !self.selected;
-                    self.selected = new_selected;
-                    ctx.submit_action::<Self::Action>(RadioToggled(new_selected));
-                    ctx.request_render();
-                }
+            PointerEvent::Up(PointerButtonEvent { .. }) if ctx.is_active() && ctx.is_hovered() => {
+                let new_selected = !self.selected;
+                self.selected = new_selected;
+                ctx.submit_action::<Self::Action>(RadioToggled(new_selected));
+                ctx.request_render();
             }
             _ => {}
         }

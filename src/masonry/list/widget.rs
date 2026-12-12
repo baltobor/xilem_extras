@@ -26,7 +26,7 @@ use xilem::masonry::properties::Background;
 
 use crate::masonry::virtual_rows::{RowEvent, RowHeight, RowHost, RowRangeAction, VirtualRows};
 
-/// Actions of the list widget.
+/// What the list tells its view: load other rows, or a row was used.
 #[derive(Debug, Clone)]
 pub enum ListWidgetAction {
     /// The view should load another range of rows.
@@ -48,7 +48,7 @@ impl ListWidget {
         }
     }
 
-    /// The rows.
+    /// The scrolling row core, to read the focus and the loaded range.
     pub fn virtual_rows(&self) -> &VirtualRows {
         &self.rows
     }
@@ -122,7 +122,7 @@ impl Widget for ListWidget {
         len_req: LenReq,
         _cross_length: Option<Length>,
     ) -> Length {
-        if self.rows.is_content_sized() {
+        if self.rows.viewport().is_content_sized() {
             // As masonry's portal: no room is needed, all of the content is preferred.
             return match (len_req, axis) {
                 (LenReq::FitContent(available), _) => available,
@@ -159,7 +159,7 @@ impl Widget for ListWidget {
         props: &PropertiesRef<'_>,
         painter: &mut Painter<'_>,
     ) {
-        let rect = Rect::from_origin_size(Point::ZERO, self.rows.size());
+        let rect = Rect::from_origin_size(Point::ZERO, self.rows.viewport().size());
         let bg = props.get::<Background>(ctx.property_cache());
         let brush = bg.get_peniko_brush_for_rect(rect);
         painter.fill(rect, &brush).draw();

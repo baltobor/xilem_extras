@@ -343,6 +343,10 @@ counterparts here are deprecated and **will be removed in one of the next update
 The `dropdown_select` view stays, as mainline has no Xilem view for its `Selector` yet. So does
 `menu_button`: mainline has no button that opens a menu of commands.
 
+Mainline's `svg` draws a bitmap at logical size and ignores the scale factor, so small icons are
+blurry on Retina displays. For those, `vector_icon` draws with mainline's `canvas`, which stays
+sharp. The chevron and the Rust logos use it.
+
 `disclosure` may look like a duplicate of `masonry::widgets::DisclosureButton`, but that one flips
 itself without telling the app and has no Xilem view yet. The tree needs both.
 
@@ -407,11 +411,11 @@ Rust logo SVG icons are available via the `rust-logos` feature:
 xilem_extras = { version = "0.0.2", features = ["rust-logos"] }
 ```
 
-This provides `rust_logo_svg`, `rust_gear_svg`, `rust_logo_complete_svg`, and `ferris_svg`. They take a
-height and a colour and return the picture for mainline's `svg` view:
+This provides the views `rust_logo_icon`, `rust_gear_icon`, `rust_logo_complete_icon`, and
+`ferris_icon`. They take a height in logical pixels and a colour:
 
 ```rust
-svg(ferris_svg(13.0, color)).fit(ObjectFit::None)
+ferris_icon(13.0, color)
 ```
 
 The Rust logo and Ferris mascot are from [rust-lang/rust-artwork](https://github.com/rust-lang/rust-artwork) 

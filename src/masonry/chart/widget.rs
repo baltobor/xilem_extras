@@ -280,7 +280,7 @@ impl Widget for ChartWidget {
 
     fn paint(&mut self, ctx: &mut PaintCtx<'_>, _: &PropertiesRef<'_>, painter: &mut Painter<'_>) {
         let size = ctx.content_box().size();
-        let font_size = (size.height as f32 * 0.07).max(9.0).min(13.0);
+        let font_size = (size.height as f32 * 0.07).clamp(9.0, 13.0);
 
         // Rebuild text layouts if needed
         if (font_size - self.cached_font_size).abs() > 0.5 || self.title_layout.is_none() {
@@ -291,7 +291,7 @@ impl Widget for ChartWidget {
         let bg_rect = Rect::new(0.0, 0.0, size.width, size.height);
         let rounded_bg = RoundedRect::from_rect(bg_rect, 6.0);
         painter
-            .fill(&rounded_bg, BG_COLOR)
+            .fill(rounded_bg, BG_COLOR)
             .fill_rule(Fill::NonZero)
             .draw();
 
@@ -301,7 +301,7 @@ impl Widget for ChartWidget {
         if let Some(ref layout) = self.title_layout {
             let tx = PADDING_LEFT;
             let ty = 3.0;
-            let brushes = [Brush::Solid(TEXT_COLOR.into())];
+            let brushes = [Brush::Solid(TEXT_COLOR)];
             render_text(painter, Affine::translate((tx, ty)), layout, &brushes, true);
         }
 
@@ -310,7 +310,7 @@ impl Widget for ChartWidget {
             let tw = layout.width() as f64;
             let tx = PADDING_LEFT - tw - 5.0;
             let ty = chart_rect.min_y() - 3.0;
-            let brushes = [Brush::Solid(TEXT_DIM.into())];
+            let brushes = [Brush::Solid(TEXT_DIM)];
             render_text(painter, Affine::translate((tx, ty)), layout, &brushes, true);
         }
 
@@ -319,7 +319,7 @@ impl Widget for ChartWidget {
             let th = layout.height() as f64;
             let tx = PADDING_LEFT - tw - 5.0;
             let ty = chart_rect.max_y() - th;
-            let brushes = [Brush::Solid(TEXT_DIM.into())];
+            let brushes = [Brush::Solid(TEXT_DIM)];
             render_text(painter, Affine::translate((tx, ty)), layout, &brushes, true);
         }
 
@@ -329,18 +329,14 @@ impl Widget for ChartWidget {
             Point::new(chart_rect.min_x(), chart_rect.min_y()),
             Point::new(chart_rect.min_x(), chart_rect.max_y()),
         );
-        painter
-            .stroke(&y_axis, &Stroke::new(1.0), AXIS_COLOR)
-            .draw();
+        painter.stroke(y_axis, &Stroke::new(1.0), AXIS_COLOR).draw();
 
         // X-axis
         let x_axis = Line::new(
             Point::new(chart_rect.min_x(), chart_rect.max_y()),
             Point::new(chart_rect.max_x(), chart_rect.max_y()),
         );
-        painter
-            .stroke(&x_axis, &Stroke::new(1.0), AXIS_COLOR)
-            .draw();
+        painter.stroke(x_axis, &Stroke::new(1.0), AXIS_COLOR).draw();
 
         // Calculate data positions
         if self.values.is_empty() || self.max_value <= 0.0 {
@@ -366,7 +362,7 @@ impl Widget for ChartWidget {
                         let bar_rect = Rect::new(bar_x, bar_y, bar_x + bar_w, chart_rect.max_y());
                         let rounded = RoundedRect::from_rect(bar_rect, 2.0);
                         painter
-                            .fill(&rounded, BAR_COLOR)
+                            .fill(rounded, BAR_COLOR)
                             .fill_rule(Fill::NonZero)
                             .draw();
                     }
@@ -377,7 +373,7 @@ impl Widget for ChartWidget {
                         let tw = layout.width() as f64;
                         let tx = bar_x + bar_w / 2.0 - tw / 2.0;
                         let ty = bar_y - 14.0;
-                        let brushes = [Brush::Solid(TEXT_COLOR.into())];
+                        let brushes = [Brush::Solid(TEXT_COLOR)];
                         render_text(painter, Affine::translate((tx, ty)), layout, &brushes, true);
                     }
                 }
@@ -406,7 +402,7 @@ impl Widget for ChartWidget {
                         // Point circle
                         let circle = xilem::masonry::kurbo::Circle::new(point, 3.0);
                         painter
-                            .fill(&circle, LINE_COLOR)
+                            .fill(circle, LINE_COLOR)
                             .fill_rule(Fill::NonZero)
                             .draw();
 
@@ -416,7 +412,7 @@ impl Widget for ChartWidget {
                             let tw = layout.width() as f64;
                             let tx = point.x - tw / 2.0;
                             let ty = point.y - 14.0;
-                            let brushes = [Brush::Solid(TEXT_COLOR.into())];
+                            let brushes = [Brush::Solid(TEXT_COLOR)];
                             render_text(
                                 painter,
                                 Affine::translate((tx, ty)),
@@ -435,7 +431,7 @@ impl Widget for ChartWidget {
             let tw = layout.width() as f64;
             let tx = chart_rect.min_x() + (i as f64 + 0.5) * bar_width - tw / 2.0;
             let ty = chart_rect.max_y() + 5.0;
-            let brushes = [Brush::Solid(TEXT_DIM.into())];
+            let brushes = [Brush::Solid(TEXT_DIM)];
             render_text(painter, Affine::translate((tx, ty)), layout, &brushes, true);
         }
     }

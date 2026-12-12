@@ -311,10 +311,8 @@ where
         // Secure mode: display bullets for the current password
         // length and reconstruct edits in `on_change` from the
         // length delta of the displayed text.
-        let (display_value, change_fn): (
-            String,
-            Box<dyn Fn(&mut State, String) -> Action + Send + Sync>,
-        ) = if self.secure {
+        type ChangeFn<S, A> = Box<dyn Fn(&mut S, String) -> A + Send + Sync>;
+        let (display_value, change_fn): (String, ChangeFn<State, Action>) = if self.secure {
             let prev_pw = self.value.clone();
             let user_change = self.on_change;
             let display = bullet_mask(prev_pw.chars().count());

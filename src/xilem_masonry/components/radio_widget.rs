@@ -7,7 +7,7 @@
 
 //! Xilem view for the radio widget.
 
-#![allow(deprecated)]
+#![allow(deprecated, reason = "kept until the deprecated widgets are removed")]
 
 use std::marker::PhantomData;
 
@@ -97,10 +97,10 @@ where
         if prev.selected != self.selected {
             RadioWidget::set_selected(&mut element, self.selected);
         }
-        if prev.tint != self.tint {
-            if let Some(c) = self.tint {
-                RadioWidget::set_tint(&mut element, c);
-            }
+        if prev.tint != self.tint
+            && let Some(c) = self.tint
+        {
+            RadioWidget::set_tint(&mut element, c);
         }
     }
 

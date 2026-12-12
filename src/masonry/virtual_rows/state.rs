@@ -26,7 +26,7 @@ const BUFFER_ABOVE: f64 = 1.5;
 const BUFFER_BELOW: f64 = 2.5;
 const MIN_BUFFER: f64 = 0.5;
 
-/// The height of the rows.
+/// How high rows are: all the same, or measured one by one.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum RowHeight {
     /// Every row has this height.
@@ -112,12 +112,12 @@ impl RowScrollState {
         self.clamp();
     }
 
-    /// The height of the viewport.
+    /// The visible height without a table header, in logical pixels.
     pub fn viewport_height(&self) -> f64 {
         self.viewport_height
     }
 
-    /// Sets the height of the viewport.
+    /// Takes the visible height without a table header; the scroll position stays valid.
     pub fn set_viewport_height(&mut self, height: f64) {
         self.viewport_height = height;
         self.clamp();
@@ -203,7 +203,7 @@ impl RowScrollState {
         self.row_at(from)..self.row_at(to) + 1
     }
 
-    /// The height of `row`.
+    /// In logical pixels; an estimate for content-sized rows that were not laid out yet.
     pub fn row_height(&self, row: usize) -> f64 {
         self.top_of(row + 1) - self.top_of(row)
     }
@@ -412,7 +412,7 @@ mod tests {
     /// for another range again and again.
     #[test]
     fn mixed_heights_settle_on_a_range() {
-        let height = |row: usize| if row % 3 == 0 { 90.0 } else { 12.0 };
+        let height = |row: usize| if row.is_multiple_of(3) { 90.0 } else { 12.0 };
         for position in (0..4000).step_by(37) {
             let mut state = content();
             state.scroll_to(f64::from(position));

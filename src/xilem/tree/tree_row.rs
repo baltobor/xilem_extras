@@ -23,7 +23,7 @@ use crate::xilem::context_menu::context_menu;
 use crate::xilem::menu_items::BoxedMenuEntry;
 use crate::xilem::traits::{Keyed, TreeNode};
 
-use super::disclosure_row::disclosure_row;
+use super::disclosure_row::DisclosureRow;
 use super::flatten::FlattenedNode;
 use super::tree_view_builder::HighlightFill;
 use super::types::{TreeAction, TreeStyle};
@@ -92,23 +92,24 @@ where
         };
         // In `Row` highlight mode the selection background is painted on the entire row
         // (chevron + content + trailing space), in `Item` mode on the body.
-        let row_background = if is_selected && self.look.highlight_fill == HighlightFill::Row {
+        let background = if is_selected && self.look.highlight_fill == HighlightFill::Row {
             self.look.selected_bg
         } else {
             Color::TRANSPARENT
         };
         let toggle = self.dispatcher(entry.id.clone());
-        disclosure_row(
-            entry.depth,
-            self.look.style.indent,
-            self.look.style.chevron_col_width,
-            entry.is_expanded,
-            entry.is_expandable,
-            self.look.chevron_color,
-            body,
-            move |state: &mut State| toggle(state, TreeAction::Toggle),
-            row_background,
-        )
+        DisclosureRow {
+            depth: entry.depth,
+            is_expandable: entry.is_expandable,
+            is_expanded: entry.is_expanded,
+            indent: self.look.style.indent,
+            chevron_col_width: self.look.style.chevron_col_width,
+            chevron_color: self.look.chevron_color,
+            background,
+        }
+        .build(body, move |state: &mut State| {
+            toggle(state, TreeAction::Toggle);
+        })
     }
 
     /// Sends actions of the node `id` to the app's handler.

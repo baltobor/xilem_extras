@@ -8,13 +8,23 @@
 //! The loaded row widgets and the range protocol with the view.
 
 use std::collections::HashMap;
+use std::ops::Range;
 
 use xilem::masonry::core::{
     LayoutCtx, MutateCtx, NewWidget, RegisterCtx, Widget, WidgetId, WidgetMut, WidgetPod,
 };
 use xilem::masonry::kurbo::{Point, Size};
 
-use super::{RowHeight, RowRangeAction, RowScrollState};
+use super::state::{RowHeight, RowScrollState};
+
+/// The range of rows the view should load.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RowRangeAction {
+    /// Previous active range.
+    pub old_range: Range<usize>,
+    /// New target range to load.
+    pub target_range: Range<usize>,
+}
 
 /// The row widgets the view loaded, by row index.
 #[derive(Default)]
@@ -22,7 +32,6 @@ pub(super) struct RowSlots {
     rows: HashMap<usize, WidgetPod<dyn Widget>>,
     /// Whether a range action is being handled (no new one is submitted meanwhile).
     action_pending: bool,
-    widest: f64,
 }
 
 impl RowSlots {
@@ -39,6 +48,7 @@ impl RowSlots {
         })
     }
 
+    // rot:allow(command_query_separation, reason = "named like the same method of masonry's VirtualScroll")
     /// Marks `action` as being handled; must come before [`add`](Self::add) and
     /// [`remove`](Self::remove).
     pub(super) fn will_handle_action(
@@ -114,28 +124,24 @@ impl RowSlots {
         self.rows.get_mut(&index).map(|pod| ctx.get_mut(pod))
     }
 
-    /// Measures the loaded rows when their content decides their size.
+    /// Measures the loaded rows when their content decides their size. Returns the width of
+    /// the widest; 0 for rows of a fixed height, which are as wide as the viewport.
     pub(super) fn measure(
         &mut self,
         state: &mut RowScrollState,
         mut size_of: impl FnMut(&mut WidgetPod<dyn Widget>) -> Size,
-    ) {
+    ) -> f64 {
         let RowHeight::Content(_) = state.height() else {
-            return;
+            return 0.0;
         };
         let range = state.active_range.clone();
         let sizes: Vec<Size> = range
             .clone()
             .map_while(|index| self.rows.get_mut(&index).map(&mut size_of))
             .collect();
-        self.widest = sizes.iter().map(|size| size.width).fold(0.0, f64::max);
         let heights: Vec<f64> = sizes.iter().map(|size| size.height).collect();
         state.set_measured(range.start, &heights);
-    }
-
-    /// The width of the widest measured row; 0 for rows of a fixed height.
-    pub(super) fn widest(&self) -> f64 {
-        self.widest
+        sizes.iter().map(|size| size.width).fold(0.0, f64::max)
     }
 
     /// Lays out the active rows, `row_width` wide, from `origin` on; stashes the others.

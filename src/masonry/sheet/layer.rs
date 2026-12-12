@@ -44,7 +44,7 @@ pub struct SheetLayer {
     /// Corner radius for the content area.
     corner_radius: f64,
     /// Padding around the content.
-    #[allow(dead_code)]
+    #[allow(dead_code, reason = "set by the sheet, not used in the layout yet")]
     padding: f64,
     /// Content area rect (calculated in layout).
     content_rect: Rect,
@@ -73,7 +73,6 @@ impl SheetLayer {
         ctx.remove_layer(self_id);
         ctx.mutate_later(self.creator, move |mut sheet| {
             let mut sheet = sheet.downcast::<SheetWidget>();
-            sheet.widget.sheet_layer_id = None;
             sheet.ctx.submit_action::<SheetAction>(SheetAction::Dismissed);
         });
     }
@@ -118,15 +117,12 @@ impl Widget for SheetLayer {
     ) {
     }
 
-    fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
-        if let Update::WidgetAdded = event {
-            // Register this layer's ID with the parent SheetWidget
-            let id = ctx.widget_id();
-            ctx.mutate_later(self.creator, move |mut sheet| {
-                let sheet = sheet.downcast::<SheetWidget>();
-                sheet.widget.sheet_layer_id = Some(id);
-            });
-        }
+    fn update(
+        &mut self,
+        _ctx: &mut UpdateCtx<'_>,
+        _props: &mut PropertiesMut<'_>,
+        _event: &Update,
+    ) {
     }
 
     fn register_children(&mut self, _ctx: &mut RegisterCtx<'_>) {

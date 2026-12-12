@@ -13,7 +13,7 @@
 //! font at all: one right-pointing path, rotated 90° for the "expanded"
 //! (downward) state, covers both.
 
-#![allow(deprecated)]
+#![allow(deprecated, reason = "kept until the deprecated widgets are removed")]
 
 use super::svg_icon::SvgIcon;
 

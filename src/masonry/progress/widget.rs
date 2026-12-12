@@ -279,7 +279,7 @@ impl Widget for ProgressBarWidget {
         // Background — same dark fill regardless of style.
         let bg_rect = Rect::new(0.0, 0.0, size.width, size.height);
         painter
-            .fill(&bg_rect, BG_COLOR)
+            .fill(bg_rect, BG_COLOR)
             .fill_rule(Fill::NonZero)
             .draw();
 
@@ -332,13 +332,13 @@ fn paint_solid_fill(
         ProgressOrientation::Horizontal => {
             let fill_w = norm * size.width;
             let r = Rect::new(0.0, 0.0, fill_w, size.height);
-            painter.fill(&r, color).fill_rule(Fill::NonZero).draw();
+            painter.fill(r, color).fill_rule(Fill::NonZero).draw();
         }
         ProgressOrientation::Vertical => {
             let fill_h = norm * size.height;
             let top = size.height - fill_h;
             let r = Rect::new(0.0, top, size.width, size.height);
-            painter.fill(&r, color).fill_rule(Fill::NonZero).draw();
+            painter.fill(r, color).fill_rule(Fill::NonZero).draw();
         }
     }
 }
@@ -383,7 +383,7 @@ fn paint_gradient_zones(
                 let draw_right = fill_w.min(zone_end);
                 if draw_right > draw_left {
                     let r = Rect::new(draw_left, 0.0, draw_right, size.height);
-                    painter.fill(&r, color).fill_rule(Fill::NonZero).draw();
+                    painter.fill(r, color).fill_rule(Fill::NonZero).draw();
                 }
                 if fill_w <= zone_end {
                     break;
@@ -405,7 +405,7 @@ fn paint_gradient_zones(
                 let draw_top = top.max(zone_top);
                 if draw_top < draw_bottom {
                     let r = Rect::new(0.0, draw_top, size.width, draw_bottom);
-                    painter.fill(&r, color).fill_rule(Fill::NonZero).draw();
+                    painter.fill(r, color).fill_rule(Fill::NonZero).draw();
                 }
                 if top >= zone_top {
                     break;

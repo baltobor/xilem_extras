@@ -9,13 +9,12 @@
 
 use masonry::layout::{AsUnit, Length};
 use xilem::masonry::peniko::Color;
-use xilem::masonry::properties::ObjectFit;
 use xilem::masonry::properties::Padding;
 use xilem::style::Style;
-use xilem::view::{CrossAxisAlignment, FlexExt, flex_col, flex_row, label, svg};
+use xilem::view::{CrossAxisAlignment, FlexExt, flex_col, flex_row, label};
 use xilem::{AnyWidgetView, WidgetView};
 
-use xilem_extras::xilem::components::{disclosure, ferris_svg, rust_gear_svg};
+use xilem_extras::xilem::components::{disclosure, ferris_icon, rust_gear_icon};
 use xilem_extras::xilem::context_menu::context_menu;
 use xilem_extras::xilem::list::{RowAction, list};
 use xilem_extras::xilem::menu_items::{MenuItems, menu_item, separator};
@@ -76,7 +75,7 @@ fn build_tree_row(
         if node.name.ends_with(".rs") {
             // Rust file with gear icon (13px to match text size)
             flex_row((
-                svg(rust_gear_svg(13.0, RUST_COLOR)).fit(ObjectFit::None),
+                rust_gear_icon(13.0, RUST_COLOR),
                 label(node.name.clone()).text_size(15.0).color(text_color),
             ))
             .gap(4.px())
@@ -86,7 +85,7 @@ fn build_tree_row(
         } else if node.name == "Cargo.toml" {
             // Cargo.toml with Ferris crab (13px to match text size)
             flex_row((
-                svg(ferris_svg(13.0, RUST_COLOR)).fit(ObjectFit::None),
+                ferris_icon(13.0, RUST_COLOR),
                 label(node.name.clone()).text_size(15.0).color(text_color),
             ))
             .gap(4.px())

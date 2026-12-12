@@ -108,7 +108,7 @@ impl MenuItemData {
 ///
 /// This follows the same pattern as masonry's `Selector` widget: on click it
 /// spawns a [`MenuDropdown`] layer positioned below itself. The dropdown
-/// dismisses on click-outside (via the [`Subwindow`] trait) or when an item is
+/// dismisses on click-outside (via the [`Subwindow`](masonry::core::Subwindow) trait) or when an item is
 /// selected.
 pub struct MenuButton {
     /// The label shown on the button (e.g. "File", "View").
@@ -257,10 +257,8 @@ impl Widget for MenuButton {
                     ctx.capture_pointer();
                 }
             }
-            PointerEvent::Up(PointerButtonEvent { .. }) => {
-                if ctx.is_active() && ctx.is_hovered() {
-                    self.toggle_layer(ctx);
-                }
+            PointerEvent::Up(PointerButtonEvent { .. }) if ctx.is_active() && ctx.is_hovered() => {
+                self.toggle_layer(ctx);
             }
             _ => (),
         }
@@ -273,12 +271,12 @@ impl Widget for MenuButton {
         event: &TextEvent,
     ) {
         match event {
-            TextEvent::Keyboard(event) if event.state.is_up() => {
-                if matches!(&event.key, Key::Character(c) if c == " ")
-                    || event.key == Key::Named(NamedKey::Enter)
-                {
-                    self.toggle_layer(ctx);
-                }
+            TextEvent::Keyboard(event)
+                if event.state.is_up()
+                    && (matches!(&event.key, Key::Character(c) if c == " ")
+                        || event.key == Key::Named(NamedKey::Enter)) =>
+            {
+                self.toggle_layer(ctx);
             }
             _ => (),
         }

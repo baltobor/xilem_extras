@@ -32,7 +32,7 @@ pub enum RowKey {
 pub struct RowKeyAction {
     /// The focused row, if any.
     pub row_index: Option<usize>,
-    /// The key.
+    /// What was pressed, reduced to what a container can ask for.
     pub key: RowKey,
 }
 

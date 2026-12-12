@@ -7,7 +7,7 @@
 
 //! Compact on/off switch widget.
 
-#![allow(deprecated)]
+#![allow(deprecated, reason = "kept until the deprecated widgets are removed")]
 
 use xilem::masonry::accesskit::{self, Node, Role, Toggled};
 use xilem::masonry::core::{
@@ -78,13 +78,11 @@ impl Widget for SwitchWidget {
                 ctx.capture_pointer();
                 ctx.request_render();
             }
-            PointerEvent::Up(PointerButtonEvent { .. }) => {
-                if ctx.is_active() && ctx.is_hovered() {
-                    let new_on = !self.on;
-                    self.on = new_on;
-                    ctx.submit_action::<Self::Action>(SwitchToggled(new_on));
-                    ctx.request_render();
-                }
+            PointerEvent::Up(PointerButtonEvent { .. }) if ctx.is_active() && ctx.is_hovered() => {
+                let new_on = !self.on;
+                self.on = new_on;
+                ctx.submit_action::<Self::Action>(SwitchToggled(new_on));
+                ctx.request_render();
             }
             _ => {}
         }

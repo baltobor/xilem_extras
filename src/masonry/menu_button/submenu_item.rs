@@ -113,9 +113,8 @@ impl Widget for PulldownSubmenuItem {
     }
 
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
-        match event {
-            Update::HoveredChanged(_) => ctx.request_paint_only(),
-            _ => {}
+        if let Update::HoveredChanged(_) = event {
+            ctx.request_paint_only()
         }
     }
 

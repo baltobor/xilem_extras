@@ -11,12 +11,11 @@ use xilem::masonry::imaging::Painter;
 use xilem::masonry::kurbo::Rect;
 use xilem::masonry::peniko::Color;
 
-use super::RowScrollState;
+use super::state::RowScrollState;
 
-/// The row under the pointer, and the colour it is painted with (none: no hover).
+/// The row under the pointer.
 #[derive(Debug, Default)]
 pub(super) struct RowHover {
-    pub(super) color: Option<Color>,
     row: Option<usize>,
 }
 
@@ -28,8 +27,14 @@ impl RowHover {
 
     /// Paints the hovered row's background inside `area`, the row area of the widget;
     /// widgets call this before their rows paint, so the rows draw on top of it.
-    pub(super) fn paint(&self, painter: &mut Painter<'_>, state: &RowScrollState, area: Rect) {
-        let (Some(row), Some(color)) = (self.row, self.color) else {
+    pub(super) fn paint(
+        &self,
+        painter: &mut Painter<'_>,
+        state: &RowScrollState,
+        area: Rect,
+        color: Color,
+    ) {
+        let Some(row) = self.row else {
             return;
         };
         if !state.active_range.contains(&row) {

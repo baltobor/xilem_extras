@@ -53,8 +53,8 @@ use crate::masonry::flow_direction::FlowDirection;
 use crate::masonry::table::column_layout::{self, ColumnBox, DIVIDER_HIT_AREA, DIVIDER_WIDTH};
 use crate::masonry::table::resizable_header::ResizableHeader;
 use crate::masonry::virtual_rows::{
-    ReportedKeys, RowEvent, RowHeight, RowHost, RowRangeAction, SCROLLBAR_WIDTH, ScrollbarColors,
-    VirtualRows,
+    ReportedKeys, RowEvent, RowHeight, RowHost, RowOptions, RowRangeAction, SCROLLBAR_WIDTH,
+    ScrollbarColors, VirtualRows,
 };
 use crate::xilem::table::TableStyle;
 
@@ -130,18 +130,21 @@ impl TableWidget {
         column_keys: Vec<Arc<str>>,
         item_count: usize,
     ) -> Self {
-        let mut rows = VirtualRows::new(RowHeight::Fixed(style.row_height), style.header_height)
-            .with_scrollbar_colors(ScrollbarColors {
+        let mut rows = VirtualRows::new(RowHeight::Fixed(style.row_height), style.header_height);
+        rows.state_mut().set_item_count(item_count);
+        rows.options = RowOptions {
+            hover_color: Some(style.hover_bg),
+            reported_keys: ReportedKeys {
+                typed: true,
+                tree: false,
+            },
+            scrollbar_colors: ScrollbarColors {
                 track: Color::from_rgba8(60, 58, 55, 128),
                 thumb: Color::from_rgba8(120, 118, 115, 200),
                 thumb_hover: Color::from_rgba8(150, 148, 145, 255),
-            });
-        rows.state_mut().set_item_count(item_count);
-        rows.set_hover_color(Some(style.hover_bg));
-        rows.set_reported_keys(ReportedKeys {
-            typed: true,
-            tree: false,
-        });
+            },
+            ..RowOptions::default()
+        };
 
         Self {
             header: header.to_pod(),
@@ -155,7 +158,7 @@ impl TableWidget {
         }
     }
 
-    /// The rows.
+    /// The scrolling row core, to read the focus and the loaded range.
     pub fn virtual_rows(&self) -> &VirtualRows {
         &self.rows
     }
@@ -212,14 +215,14 @@ impl TableWidget {
             let divider_space = self.column_layouts.len().saturating_sub(1) as f64 * DIVIDER_WIDTH;
             let columns_width: f64 = self.column_layouts.iter().map(|c| c.width).sum();
             columns_width + divider_space + SCROLLBAR_WIDTH
-        } else if self.rows.size().width > 0.0 {
-            self.rows.size().width
+        } else if self.rows.viewport().size().width > 0.0 {
+            self.rows.viewport().size().width
         } else {
             DEFAULT_FALLBACK_WIDTH
         }
     }
 
-    /// Hit test for header column.
+    /// Index and key of the column whose header is at `x`, in widget coordinates.
     fn hit_test_header_column(&self, x: f64) -> Option<(usize, Arc<str>)> {
         for (i, col) in self.column_layouts.iter().enumerate() {
             if x >= col.x_offset && x < col.x_offset + col.width {
@@ -229,7 +232,7 @@ impl TableWidget {
         None
     }
 
-    /// Sets header height.
+    /// Space kept free above the rows, in logical pixels.
     pub fn set_header_height(this: &mut WidgetMut<'_, Self>, height: f64) {
         this.widget.rows.set_top(height);
         this.ctx.request_layout();
@@ -352,7 +355,7 @@ impl Widget for TableWidget {
         // the scrollbar, rows) is handled by the rows.
         if let PointerEvent::Down(PointerButtonEvent { state, .. }) = event {
             let pos = ctx.local_position(state.position);
-            if pos.y < self.rows.top() && !self.rows.scrollbar_hit_test(pos) {
+            if pos.y < self.rows.viewport().top() && !self.rows.scrollbar_hit_test(pos) {
                 if let Some((column_index, column_key)) = self.hit_test_header_column(pos.x) {
                     ctx.submit_action::<Self::Action>(TableWidgetAction::HeaderClick(
                         TableHeaderClickAction {
@@ -449,7 +452,7 @@ impl Widget for TableWidget {
 
         // Layout header LAST (fixed at top, not clipped)
         // This ensures header paints on top of any clipped row content
-        let header_size = Size::new(size.width - SCROLLBAR_WIDTH, self.rows.top());
+        let header_size = Size::new(size.width - SCROLLBAR_WIDTH, self.rows.viewport().top());
         ctx.run_layout(&mut self.header, header_size);
         ctx.place_child(&mut self.header, Point::ORIGIN);
     }
@@ -461,7 +464,7 @@ impl Widget for TableWidget {
         painter: &mut Painter<'_>,
     ) {
         // 1. Background
-        let size = self.rows.size();
+        let size = self.rows.viewport().size();
         let rect = Rect::from_origin_size(Point::ZERO, size);
         {
             let cache = ctx.property_cache();
@@ -472,7 +475,12 @@ impl Widget for TableWidget {
         self.rows.paint_hover(painter);
 
         // 2. Paint header background (to cover any row content at top)
-        let header_rect = Rect::new(0.0, 0.0, size.width - SCROLLBAR_WIDTH, self.rows.top());
+        let header_rect = Rect::new(
+            0.0,
+            0.0,
+            size.width - SCROLLBAR_WIDTH,
+            self.rows.viewport().top(),
+        );
         painter.fill(header_rect, self.style.header_bg).draw();
 
         // Note: Children (header and rows) paint themselves based on their layout positions
@@ -501,22 +509,22 @@ impl Widget for TableWidget {
                     Self::paint_divider_line(
                         col,
                         self.direction,
-                        self.rows.size().height,
+                        self.rows.viewport().size().height,
                         self.style.divider_color,
                         painter,
                     );
                 }
             }
-        } else if let Some(idx) = self.active_divider {
-            if let Some(col) = self.column_layouts.get(idx) {
-                Self::paint_divider_line(
-                    col,
-                    self.direction,
-                    self.rows.size().height,
-                    self.style.divider_color,
-                    painter,
-                );
-            }
+        } else if let Some(idx) = self.active_divider
+            && let Some(col) = self.column_layouts.get(idx)
+        {
+            Self::paint_divider_line(
+                col,
+                self.direction,
+                self.rows.viewport().size().height,
+                self.style.divider_color,
+                painter,
+            );
         }
     }
 
@@ -532,13 +540,13 @@ impl Widget for TableWidget {
         // unconditionally for the whole drag regardless of pointer
         // position — but this makes TableWidget's own answer correct too
         // rather than the previous always-Default stub.
-        if let Some(idx) = self.active_divider {
-            if let Some(col) = self.column_layouts.get(idx) {
-                let divider_start = column_layout::divider_start(col, self.direction);
-                let divider_center = divider_start + DIVIDER_WIDTH / 2.0;
-                if (local_pos.x - divider_center).abs() <= DIVIDER_HIT_AREA {
-                    return CursorIcon::EwResize;
-                }
+        if let Some(idx) = self.active_divider
+            && let Some(col) = self.column_layouts.get(idx)
+        {
+            let divider_start = column_layout::divider_start(col, self.direction);
+            let divider_center = divider_start + DIVIDER_WIDTH / 2.0;
+            if (local_pos.x - divider_center).abs() <= DIVIDER_HIT_AREA {
+                return CursorIcon::EwResize;
             }
         }
         CursorIcon::Default
