@@ -5,7 +5,7 @@
 //! Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
 //! (compatible with the Xilem licence).
 
-//! Menu button demo showing pulldown menus.
+//! Dropdown demo: menu buttons with their dropdowns, and the dropdown select.
 
 use masonry::layout::{AsUnit, Length};
 use xilem::WidgetView;
@@ -26,7 +26,7 @@ const MENU_TEXT_SIZE: f32 = (DEFAULT_ITEM_HEIGHT * 0.43) as f32;
 const MENU_PADDING_V: f64 = (DEFAULT_ITEM_HEIGHT - MENU_TEXT_SIZE as f64) / 2.0;
 const MENU_PADDING_H: f64 = 8.0;
 
-fn menu_bar_button(text: &str, theme: Theme) -> impl WidgetView<AppModel> + use<'_> {
+fn dropdown_label(text: &str, theme: Theme) -> impl WidgetView<AppModel> + use<'_> {
     label(text.to_string())
         .text_size(MENU_TEXT_SIZE)
         .color(theme.text())
@@ -38,12 +38,12 @@ fn menu_bar_button(text: &str, theme: Theme) -> impl WidgetView<AppModel> + use<
         })
 }
 
-pub fn menu_demo(model: &mut AppModel) -> impl WidgetView<AppModel> + use<'_> {
+pub fn dropdown_demo(model: &mut AppModel) -> impl WidgetView<AppModel> + use<'_> {
     let theme = Theme::from_dark(model.dark_mode);
-    // Menu bar with File, View, About menus using the new type-safe API
-    let menu_bar = flex_row((
+    // A row of menu buttons
+    let menu_buttons = flex_row((
         menu_button(
-            menu_bar_button("File", theme),
+            dropdown_label("File", theme),
             (
                 menu_item("New", |model: &mut AppModel| {
                     model.menu_last_action = "File > New".to_string();
@@ -65,7 +65,7 @@ pub fn menu_demo(model: &mut AppModel) -> impl WidgetView<AppModel> + use<'_> {
             ),
         ),
         menu_button(
-            menu_bar_button("Edit", theme),
+            dropdown_label("Edit", theme),
             (
                 menu_item("Undo", |model: &mut AppModel| {
                     model.menu_last_action = "Edit > Undo".to_string();
@@ -102,7 +102,7 @@ pub fn menu_demo(model: &mut AppModel) -> impl WidgetView<AppModel> + use<'_> {
             ),
         ),
         menu_button(
-            menu_bar_button("View", theme),
+            dropdown_label("View", theme),
             (
                 menu_item("Zoom In", |model: &mut AppModel| {
                     model.menu_last_action = "View > Zoom In".to_string();
@@ -133,7 +133,7 @@ pub fn menu_demo(model: &mut AppModel) -> impl WidgetView<AppModel> + use<'_> {
         ),
         // Long menu demonstrating Group for >12 items without visual nesting
         menu_button(
-            menu_bar_button("Refactor", theme),
+            dropdown_label("Refactor", theme),
             (
                 group((
                     menu_item("Rename Symbol", |m: &mut AppModel| {
@@ -186,7 +186,7 @@ pub fn menu_demo(model: &mut AppModel) -> impl WidgetView<AppModel> + use<'_> {
             ),
         ),
         menu_button(
-            menu_bar_button("Help", theme),
+            dropdown_label("Help", theme),
             (
                 menu_item("Documentation", |model: &mut AppModel| {
                     model.menu_last_action = "Help > Documentation".to_string();
@@ -203,15 +203,15 @@ pub fn menu_demo(model: &mut AppModel) -> impl WidgetView<AppModel> + use<'_> {
     .background_color(theme.nav_bg());
 
     flex_col((
-        label("Menu Button Demo")
+        label("Dropdown Demo")
             .text_size(16.0)
             .weight(xilem::FontWeight::BOLD)
             .color(theme.text()),
-        label("Click on File, Edit, View, or Help to open pulldown menus")
+        label("Click File, Edit, View, Refactor or Help to open its dropdown")
             .text_size(12.0)
             .color(theme.text_secondary()),
-        // Menu bar
-        menu_bar,
+        // Menu buttons
+        menu_buttons,
         // Dropdown Select section
         flex_col((
             label("Dropdown Select".to_string())

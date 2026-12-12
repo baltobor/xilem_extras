@@ -7,6 +7,9 @@
 
 //! Xilem view for the dropdown select widget.
 
+// Mainline xilem has no view for its `Selector` yet; this one still uses our own widget.
+#![allow(deprecated)]
+
 use std::marker::PhantomData;
 
 use xilem::core::{MessageCtx, MessageResult, Mut, View, ViewMarker};

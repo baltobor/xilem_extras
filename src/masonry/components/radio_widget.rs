@@ -7,6 +7,8 @@
 
 //! Synth-style single radio widget.
 
+#![allow(deprecated)]
+
 use xilem::masonry::accesskit::{self, Node, Role, Toggled};
 use xilem::masonry::core::{
     AccessCtx, AccessEvent, ChildrenIds, EventCtx, LayoutCtx, MeasureCtx, PaintCtx,
@@ -31,9 +33,15 @@ const DEFAULT_TINT: Color = Color::from_rgb8(0xEE, 0xE6, 0xD8);
 
 /// Action emitted by [`RadioWidget`] on click.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[deprecated(
+    note = "mainline xilem has it: use `xilem::view::radio_button` (widget: `masonry::widgets::RadioButton`). It will be removed in one of the next updates."
+)]
 pub struct RadioToggled(pub bool);
 
 /// Synth-styled single radio button widget.
+#[deprecated(
+    note = "mainline xilem has it: use `xilem::view::radio_button` (widget: `masonry::widgets::RadioButton`). It will be removed in one of the next updates."
+)]
 pub struct RadioWidget {
     selected: bool,
     tint: Color,

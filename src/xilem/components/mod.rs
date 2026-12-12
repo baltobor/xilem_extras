@@ -13,12 +13,14 @@ pub use disclosure::*;
 pub use styled_checkbox::*;
 pub use styled_text_input::*;
 
+#[allow(deprecated)]
 pub use crate::masonry::components::{
     ClickInterceptorWidget, ClippedWidget, GroupBox, LabelAlign, ParamSelectorWidget, RadioToggled,
     RadioWidget, RowButton, RowButtonPress, ScaleMode, SvgIcon, SvgIconWidget, SwitchToggled,
     SwitchWidget, chevron, inverse_contrast_color,
 };
 
+#[allow(deprecated)]
 pub use crate::xilem_masonry::components::{
     ClickInterceptorView, ClippedView, GroupBoxView, ParamSelectorView, RowButtonView, SvgIconView,
     SynthRadio, SynthSwitch, click_interceptor, clipped, group_box, param_selector, row_button,
@@ -27,6 +29,8 @@ pub use crate::xilem_masonry::components::{
 };
 
 #[cfg(feature = "rust-logos")]
+#[allow(deprecated)]
 pub use crate::xilem_masonry::components::rust_logos::{
-    ferris, rust_gear, rust_logo, rust_logo_complete,
+    ferris, ferris_svg, rust_gear, rust_gear_svg, rust_logo, rust_logo_complete,
+    rust_logo_complete_svg, rust_logo_svg,
 };

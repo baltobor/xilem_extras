@@ -14,3 +14,4 @@ pub mod sheet;
 pub mod stock_chart;
 pub mod table;
 pub mod time_picker;
+pub mod virtual_rows;

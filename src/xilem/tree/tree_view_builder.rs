@@ -7,9 +7,10 @@
 
 //! Batteries-included tree view with keyboard navigation.
 //!
-//! Composes three small primitives — `disclosure_row` (chevron + content),
-//! `keyboard_focus` (key event capture), and xilem's `flex_col` / `portal` —
-//! into a SwiftUI-`List(children:)`-style tree view.
+//! A forest (see [`forest`](super::forest())) whose rows are `disclosure_row`s: chevron, icon,
+//! label, selection highlight, context menu and inline renaming. Scrolling, keyboard and
+//! type-to-jump come from the rows all list-like views share
+//! ([`RowsView`](crate::xilem::list::RowsView)); only rows near the viewport become widgets.
 //!
 //! ```ignore
 //! tree_view(&model.tree, &model.expansion)
@@ -34,52 +35,41 @@
 //!  * Space — toggle expand/collapse on selected
 //!  * Enter — `TreeAction::DoubleClick` on selected
 //!  * Home / End — jump to first / last
-//!  * PageUp / PageDown — page navigation (10 rows per page)
+//!  * PageUp / PageDown — page navigation (the rows in view)
 //!  * F2 — `TreeAction::StartEdit` on selected
+//!  * a letter — the next row whose [`TreeNode::label`] starts with it; again: the one after
 
+use std::borrow::Cow;
+use std::collections::HashSet;
 use std::sync::Arc;
 
-use masonry::layout::{AsUnit, Length};
 use masonry::properties::Padding;
-use xilem::core::MessageResult;
+use xilem::AnyWidgetView;
 use xilem::masonry::peniko::Color;
-use xilem::style::Style;
-use xilem::view::{CrossAxisAlignment, flex_col, flex_row, label, text_input};
-use xilem::{AnyWidgetView, WidgetView};
 
-use crate::xilem::components::{RowButtonPress, row_button_with_press};
-use crate::xilem::context_menu::context_menu;
+use crate::masonry::virtual_rows::{ReportedKeys, RowHeight, RowKey};
 use crate::xilem::menu_items::BoxedMenuEntry;
-use crate::xilem::traits::{Keyed, SelectionState, TreeNode};
-use xilem::masonry::core::PointerButton;
+use crate::xilem::traits::{SelectionState, TreeNode};
+use crate::xilem_masonry::rows::{
+    RowAction, RowCommand, RowInfo, RowSource, RowView, RowsView, rows,
+};
 
 use super::ExpansionState;
-use super::disclosure_row::disclosure_row;
-use super::flatten::{FlattenedNode, flatten_forest_collecting};
-use super::keyboard_focus::{KeyAction, keyboard_focus};
-use super::scroll_focus::{DEFAULT_ROW_HEIGHT_HINT, scroll_focus};
+use super::flatten::{FlattenedNode, flatten_forest_with_parents, node_at};
+use super::forest::tree_key;
+use super::tree_row::{Editing, Row, RowLook};
 use super::types::{TreeAction, TreeStyle};
 
-// Trait-object aliases used by the builder. Storing user-supplied closures
-// as `Arc<dyn Fn>` keeps the public type stable across the chain of opt-in
-// methods, so `build()` always sees the same `TreeView<...>` shape.
-type IconFn<N, State> = dyn Fn(&N) -> Option<Box<AnyWidgetView<State, ()>>> + Send + Sync;
-type LabelFn<N> = dyn Fn(&N) -> String + Send + Sync;
-type ActionFn<N, State> = dyn Fn(&mut State, &<N as Keyed>::Key, TreeAction) + Send + Sync;
-type MenuFn<N, State> = dyn Fn(&N) -> Vec<BoxedMenuEntry<State, ()>> + Send + Sync;
-type EditTextSetterFn<State> = dyn Fn(&mut State, String) + Send + Sync;
-
 /// Default selection background — a warm dark gray, neutral against the
-/// rest of a typical dark UI. Matches the legacy `tree_group` demo so the
-/// two views are visually consistent out of the box. Override with
+/// rest of a typical dark UI. Override with
 /// [`TreeView::selected_bg`] when you want a brand-coloured highlight.
 pub const DEFAULT_SELECTED_BG: Color = Color::from_rgb8(65, 62, 58);
 /// Default row text color — light gray, legible against `DEFAULT_SELECTED_BG`.
 pub const DEFAULT_TEXT_COLOR: Color = Color::from_rgb8(220, 218, 214);
 /// Default chevron color — slightly dimmer than text.
 pub const DEFAULT_CHEVRON_COLOR: Color = Color::from_rgb8(180, 178, 172);
-/// How many rows PageUp / PageDown moves at a time.
-const PAGE_SIZE: usize = 10;
+/// Height of a row until the first rows are measured.
+const ESTIMATED_ROW_HEIGHT: f64 = 24.0;
 
 /// How wide the selection / hover highlight should be.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -93,7 +83,7 @@ pub enum HighlightFill {
     Item,
     /// The highlight covers the entire row width — chevron column,
     /// content, and any empty space out to the right edge of the
-    /// scrollable area. Matches the legacy `tree_group` look and most
+    /// scrollable area. Matches most
     /// macOS / GNOME file managers. Pick this when the tree is the
     /// dominant surface of its pane.
     Row,
@@ -104,38 +94,13 @@ pub struct TreeView<'a, N, State, Sel = ()>
 where
     N: TreeNode + 'a,
 {
-    /// Roots of the rendered forest. A single-root tree (`tree_view`) is
-    /// stored here as a one-element slice via `std::slice::from_ref` so
-    /// the rendering / flattening / keyboard-nav code paths can be
-    /// shared with `tree_forest_view`.
+    /// Roots of the rendered forest; a single-root tree (`tree_view`) is a one-element
+    /// slice.
     roots: &'a [N],
     expansion: &'a ExpansionState<N::Key>,
     selection: Option<&'a Sel>,
-    style: TreeStyle,
-    selected_bg: Color,
-    text_color: Color,
-    chevron_color: Color,
-    text_size: f32,
-    row_padding: Padding,
-    icon_for: Option<Arc<IconFn<N, State>>>,
-    label_for: Option<Arc<LabelFn<N>>>,
-    handler: Option<Arc<ActionFn<N, State>>>,
-    /// Per-node context-menu items. When set, a right-click on the row body
-    /// opens a popup with the items returned by this closure.
-    menu_items_for: Option<Arc<MenuFn<N, State>>>,
-    /// Id of the node currently in inline-edit mode. Provided by the app
-    /// (typically `model.editing_id.as_ref()`). When this matches a node's
-    /// id, the row renders a `text_input` instead of the label.
-    editing: Option<&'a N::Key>,
-    /// Current edit-buffer text, displayed in the `text_input` for the
-    /// row whose id matches `editing`. Required when `editing` is `Some`.
-    editing_text: &'a str,
-    /// Callback to update the edit buffer on every keystroke.
-    editing_text_setter: Option<Arc<EditTextSetterFn<State>>>,
-    /// Whether the selection / hover highlight covers only the row content
-    /// or the full row width.
-    highlight_fill: HighlightFill,
-    _phantom: std::marker::PhantomData<fn(&mut State)>,
+    /// Everything the rows are built with.
+    row: Row<'a, State, N>,
 }
 
 /// Start a new single-root tree-view builder.
@@ -176,26 +141,22 @@ where
         roots,
         expansion,
         selection: None,
-        style: TreeStyle::new(),
-        selected_bg: DEFAULT_SELECTED_BG,
-        text_color: DEFAULT_TEXT_COLOR,
-        chevron_color: DEFAULT_CHEVRON_COLOR,
-        text_size: 11.0,
-        row_padding: Padding {
-            top: Length::px(2.0),
-            bottom: Length::px(2.0),
-            left: Length::px(4.0),
-            right: Length::px(4.0),
+        row: Row {
+            look: RowLook {
+                style: TreeStyle::new(),
+                selected_bg: DEFAULT_SELECTED_BG,
+                text_color: DEFAULT_TEXT_COLOR,
+                chevron_color: DEFAULT_CHEVRON_COLOR,
+                text_size: 11.0,
+                padding: Padding::ZERO,
+                highlight_fill: HighlightFill::Item,
+            },
+            icon_for: None,
+            label_for: None,
+            handler: None,
+            menu_items_for: None,
+            editing: None,
         },
-        icon_for: None,
-        label_for: None,
-        handler: None,
-        menu_items_for: None,
-        editing: None,
-        editing_text: "",
-        editing_text_setter: None,
-        highlight_fill: HighlightFill::Item,
-        _phantom: std::marker::PhantomData,
     }
 }
 
@@ -212,56 +173,42 @@ where
             roots: self.roots,
             expansion: self.expansion,
             selection: Some(selection),
-            style: self.style,
-            selected_bg: self.selected_bg,
-            text_color: self.text_color,
-            chevron_color: self.chevron_color,
-            text_size: self.text_size,
-            row_padding: self.row_padding,
-            icon_for: self.icon_for,
-            label_for: self.label_for,
-            handler: self.handler,
-            menu_items_for: self.menu_items_for,
-            editing: self.editing,
-            editing_text: self.editing_text,
-            editing_text_setter: self.editing_text_setter,
-            highlight_fill: self.highlight_fill,
-            _phantom: std::marker::PhantomData,
+            row: self.row,
         }
     }
 
     pub fn style(mut self, style: TreeStyle) -> Self {
-        self.style = style;
+        self.row.look.style = style;
         self
     }
 
     pub fn selected_bg(mut self, color: Color) -> Self {
-        self.selected_bg = color;
+        self.row.look.selected_bg = color;
         self
     }
 
     pub fn text_color(mut self, color: Color) -> Self {
-        self.text_color = color;
+        self.row.look.text_color = color;
         self
     }
 
     pub fn chevron_color(mut self, color: Color) -> Self {
-        self.chevron_color = color;
+        self.row.look.chevron_color = color;
         self
     }
 
     pub fn text_size(mut self, size: f32) -> Self {
-        self.text_size = size;
+        self.row.look.text_size = size;
         self
     }
 
     pub fn indent(mut self, indent: f64) -> Self {
-        self.style = self.style.indent(indent);
+        self.row.look.style = self.row.look.style.indent(indent);
         self
     }
 
     pub fn hover_bg(mut self, color: Color) -> Self {
-        self.style = self.style.hover_bg(color);
+        self.row.look.style = self.row.look.style.hover_bg(color);
         self
     }
 
@@ -270,8 +217,9 @@ where
         self
     }
 
+    /// Extra padding around icon and label (none by default).
     pub fn row_padding(mut self, padding: Padding) -> Self {
-        self.row_padding = padding;
+        self.row.look.padding = padding;
         self
     }
 
@@ -279,7 +227,7 @@ where
     where
         F: Fn(&N) -> Option<Box<AnyWidgetView<State, ()>>> + Send + Sync + 'static,
     {
-        self.icon_for = Some(Arc::new(f));
+        self.row.icon_for = Some(Arc::new(f));
         self
     }
 
@@ -287,7 +235,7 @@ where
     where
         F: Fn(&N) -> String + Send + Sync + 'static,
     {
-        self.label_for = Some(Arc::new(f));
+        self.row.label_for = Some(Arc::new(f));
         self
     }
 
@@ -295,7 +243,7 @@ where
     where
         F: Fn(&mut State, &N::Key, TreeAction) + Send + Sync + 'static,
     {
-        self.handler = Some(Arc::new(h));
+        self.row.handler = Some(Arc::new(h));
         self
     }
 
@@ -311,7 +259,7 @@ where
     where
         F: Fn(&N) -> Vec<BoxedMenuEntry<State, ()>> + Send + Sync + 'static,
     {
-        self.menu_items_for = Some(Arc::new(f));
+        self.row.menu_items_for = Some(Arc::new(f));
         self
     }
 
@@ -337,22 +285,21 @@ where
     where
         F: Fn(&mut State, String) + Send + Sync + 'static,
     {
-        self.editing = editing;
-        self.editing_text = editing_text;
-        self.editing_text_setter = Some(Arc::new(on_text_changed));
+        self.row.editing = editing.map(|node| Editing {
+            node,
+            text: editing_text,
+            on_text_changed: Arc::new(on_text_changed),
+        });
         self
     }
 
     /// Choose how wide the selection / hover highlight should be — full
-    /// row width ([`HighlightFill::Row`], like macOS Finder or the legacy
-    /// `tree_group` demo) or just the icon + label box
+    /// row width ([`HighlightFill::Row`], like macOS Finder) or just the icon + label box
     /// ([`HighlightFill::Item`], the default).
     ///
-    /// In `Row` mode the rows stretch to the cross-axis size of the
-    /// surrounding `flex_col`, so the highlight reaches the right edge of
-    /// the scroll area; in `Item` mode rows stay content-sized.
+    /// The hover colour ([`hover_bg`](Self::hover_bg)) covers the same area.
     pub fn highlight_fill(mut self, fill: HighlightFill) -> Self {
-        self.highlight_fill = fill;
+        self.row.look.highlight_fill = fill;
         self
     }
 }
@@ -365,326 +312,123 @@ where
     Sel: SelectionState<N::Key> + 'a,
 {
     /// Build the configured tree as a Xilem view with full keyboard navigation.
-    pub fn build(self) -> impl WidgetView<State, ()> + use<'a, N, State, Sel> {
-        // Single tree walk produces parallel `node_refs` and `flat_nodes`
-        // (indices align). `node_refs` feeds the row-build loop here;
-        // `flat_nodes` is moved into the keyboard-handler closure where it
-        // is consulted by id/depth/parent_index for navigation lookups.
-        let (node_refs, flat_nodes) = flatten_forest_collecting(self.roots, self.expansion);
+    pub fn build(self) -> RowsView<TreeRows<State, N::Key>> {
+        let mut flat = Vec::new();
+        flatten_forest_with_parents(self.roots, self.expansion, &mut flat);
 
-        // Compute selected index from current SelectionState.
-        let selected_index = self
-            .selection
-            .and_then(|sel| flat_nodes.iter().position(|n| sel.is_selected(&n.id)));
-
-        // Build all visible rows in flat order. Each chevron is a button
-        // that dispatches TreeAction::Toggle; each row body is a
-        // row_button_with_press that dispatches Select / DoubleClick /
-        // ContextMenu.
-        let mut rows: Vec<Box<AnyWidgetView<State, ()>>> = Vec::with_capacity(node_refs.len());
-        for (i, node) in node_refs.into_iter().enumerate() {
-            let flat = &flat_nodes[i];
-            let is_selected = selected_index == Some(i);
-            rows.push(self.build_single_row(
-                node,
-                flat.depth,
-                flat.is_expanded,
-                flat.is_expandable,
-                is_selected,
-            ));
+        // The tree only borrows its nodes, so the row views of all visible nodes are made
+        // here; just the rows near the viewport become widgets.
+        let mut selected = HashSet::new();
+        let mut items = Vec::with_capacity(flat.len());
+        for (index, entry) in flat.iter().enumerate() {
+            let Some(node) = node_at(self.roots, &flat, index) else {
+                break;
+            };
+            let is_selected = self.selection.is_some_and(|sel| sel.is_selected(&entry.id));
+            if is_selected {
+                selected.insert(entry.id.clone());
+            }
+            items.push(Item {
+                label: node.label().to_string(),
+                view: self.row.build(node, entry, is_selected).into(),
+            });
         }
 
-        // `Row` highlight mode requires rows to stretch to the column's
-        // cross-axis (width) so the selection bg can reach the right edge
-        // of the scrollable area. `Item` mode keeps rows content-sized.
-        let cross = match self.highlight_fill {
-            HighlightFill::Row => CrossAxisAlignment::Stretch,
-            HighlightFill::Item => CrossAxisAlignment::Start,
-        };
-        let content = flex_col(rows).cross_axis_alignment(cross).gap(0.px());
-
-        // Capture state needed by the keyboard handler.
-        let user_handler = self.handler.clone();
-        let flat_for_keys = flat_nodes;
-
-        let key_layer = keyboard_focus(content, move |state: &mut State, action: KeyAction| {
-            handle_key(
-                state,
-                action,
-                &flat_for_keys,
-                selected_index,
-                user_handler.as_deref(),
-            );
-            MessageResult::Action(())
-        });
-
-        // Wrap in a portal that auto-scrolls to the selected row whenever
-        // selection changes. Row heights are content-based (flex_col), so
-        // `target_y` is approximate (`row_height_hint × index`); this is
-        // fine for selection-visibility — typical tree rows are uniform,
-        // and even when they aren't a few-pixel mis-target still keeps the
-        // row on screen.
-        let target_y = selected_index.map(|i| i as f64 * DEFAULT_ROW_HEIGHT_HINT);
-        scroll_focus(key_layer, target_y, DEFAULT_ROW_HEIGHT_HINT)
-    }
-
-    fn build_single_row(
-        &self,
-        node: &N,
-        depth: usize,
-        is_expanded: bool,
-        is_expandable: bool,
-        is_selected: bool,
-    ) -> Box<AnyWidgetView<State, ()>> {
-        let text_color = self.text_color;
-        let text_size = self.text_size;
-        let chevron_color = self.chevron_color;
-        let selected_bg = self.selected_bg;
-        let hover_bg = self.style.hover_bg;
-
-        // Icon + label content (the part right of the chevron).
-        let icon_view: Box<AnyWidgetView<State, ()>> = match self.icon_for.as_ref() {
-            Some(f) => f(node).unwrap_or_else(|| Box::new(label("").text_size(text_size))),
-            None => Box::new(label("").text_size(text_size)),
-        };
-
-        let display = match self.label_for.as_ref() {
-            Some(f) => f(node),
-            None => node.label().to_string(),
-        };
-
-        let text_color_for_row = if is_selected {
-            // Slightly brighter text on the selection background — keeps
-            // readability without needing a separate selected_text_color knob.
-            Color::from_rgb8(245, 244, 242)
-        } else {
-            text_color
-        };
-
-        let node_id = node.key();
-        let is_editing = self.editing.map(|id| id == &node_id).unwrap_or(false);
-
-        // Render either a text_input (rename mode) or the regular row_button
-        // wrapping icon + label.
-        let body_with_menu: Box<AnyWidgetView<State, ()>> = if is_editing {
-            // Inline-edit mode: text_input replaces the label. The chevron
-            // and icon stay so layout doesn't shift. Clicks on the input area
-            // are handled by text_input itself; the row_button wrapping is
-            // intentionally skipped so cursor navigation inside the input
-            // works.
-            let setter = self.editing_text_setter.clone();
-            let editing_text = self.editing_text.to_string();
-            let user_handler_for_enter = self.handler.clone();
-            let id_for_enter = node_id.clone();
-            let mut input_view = text_input(editing_text, move |state: &mut State, new: String| {
-                if let Some(s) = setter.as_ref() {
-                    s(state, new);
-                }
-            })
-            .text_size(text_size);
-            input_view = input_view.on_enter(move |state, text| {
-                if let Some(h) = user_handler_for_enter.as_ref() {
-                    h(state, &id_for_enter, TreeAction::CommitEdit(text.clone()));
-                }
-            });
-            Box::new(flex_row((icon_view, input_view)).gap(4.px()))
-        } else {
-            let text = label(display)
-                .text_size(text_size)
-                .color(text_color_for_row);
-
-            // Wrap icon+text in a row_button so clicks dispatch Select /
-            // DoubleClick / ContextMenu. The chevron stays OUTSIDE this button
-            // so its clicks can be handled separately by `disclosure_row`.
-            let body = flex_row((icon_view, text)).gap(4.px());
-
-            let node_id_for_press = node_id.clone();
-            let user_handler_for_press = self.handler.clone();
-            let body_clickable =
-                row_button_with_press(body, move |state: &mut State, press: &RowButtonPress| {
-                    if let Some(h) = user_handler_for_press.as_ref() {
-                        match press.button {
-                            Some(PointerButton::Secondary) => {
-                                h(
-                                    state,
-                                    &node_id_for_press,
-                                    TreeAction::ContextMenu(press.position),
-                                );
-                            }
-                            None | Some(PointerButton::Primary) => {
-                                if press.click_count >= 2 {
-                                    h(state, &node_id_for_press, TreeAction::DoubleClick);
-                                } else {
-                                    h(state, &node_id_for_press, TreeAction::Select);
-                                }
-                            }
-                            _ => {}
-                        }
-                    }
-                });
-
-            // Selection background painted around the icon + label only.
-            // In `HighlightFill::Row` mode we skip this and paint the
-            // selection on the *whole* row from `disclosure_row` instead
-            // (see the `row_background` argument below).
-            let body_styled: Box<AnyWidgetView<State, ()>> =
-                if is_selected && self.highlight_fill == HighlightFill::Item {
-                    Box::new(body_clickable.background_color(selected_bg))
-                } else if hover_bg != Color::TRANSPARENT {
-                    // Hover bg comes from style.hover_bg — applied unconditionally;
-                    // xilem's row_button paints hover internally.
-                    Box::new(body_clickable)
-                } else {
-                    Box::new(body_clickable)
+        let editing = self
+            .row
+            .editing
+            .as_ref()
+            .map(|editing| editing.node.clone());
+        let handler = self.row.handler;
+        let mut view = rows(TreeRows { flat, items })
+            .row_height(RowHeight::Content(ESTIMATED_ROW_HEIGHT))
+            .rows_take_clicks()
+            .on_action(Arc::new(move |state, action| {
+                let Some(handler) = &handler else {
+                    return;
                 };
-
-            // Wrap the body in a context_menu when the user provided per-node
-            // items. The chevron is intentionally outside this wrapper so a
-            // right-click on it doesn't open the menu (matches typical tree UX).
-            match self.menu_items_for.as_ref() {
-                Some(menu_fn) => {
-                    let entries = menu_fn(node);
-                    Box::new(context_menu(body_styled, entries))
-                }
-                None => body_styled,
-            }
-        };
-
-        // Chevron handler dispatches TreeAction::Toggle.
-        let node_id_for_toggle = node.key();
-        let user_handler_for_toggle = self.handler.clone();
-        let on_toggle = move |state: &mut State| {
-            if let Some(h) = user_handler_for_toggle.as_ref() {
-                h(state, &node_id_for_toggle, TreeAction::Toggle);
-            }
-        };
-
-        // In `Row` highlight mode the selection background is painted on
-        // the entire row (chevron + content + trailing space). In `Item`
-        // mode it's already on body_styled above; pass TRANSPARENT here.
-        let row_bg = if is_selected && self.highlight_fill == HighlightFill::Row {
-            selected_bg
-        } else {
-            Color::TRANSPARENT
-        };
-
-        // Indent + chevron (toggle button) + clickable body (with optional menu).
-        disclosure_row(
-            depth,
-            self.style.indent,
-            self.style.chevron_col_width,
-            is_expanded,
-            is_expandable,
-            chevron_color,
-            body_with_menu,
-            on_toggle,
-            row_bg,
-        )
+                let (id, action) = match action {
+                    RowAction::Select(id, _) => (id, TreeAction::Select),
+                    RowAction::Activate(id) => (id, TreeAction::DoubleClick),
+                    RowAction::Toggle(id) => (id, TreeAction::Toggle),
+                    RowAction::Edit(id) => (id, TreeAction::StartEdit),
+                    // Escape ends the renaming, whichever row the keyboard is on.
+                    RowAction::Cancel(id) => {
+                        (editing.clone().unwrap_or(id), TreeAction::CancelEdit)
+                    }
+                };
+                handler(state, &id, action);
+            }));
+        if self.selection.is_some() {
+            view = view.selected(Arc::new(move |_, id| selected.contains(id)));
+        }
+        let look = &self.row.look;
+        if look.highlight_fill == HighlightFill::Row && look.style.hover_bg != Color::TRANSPARENT {
+            view = view.hover_bg(look.style.hover_bg);
+        }
+        view
     }
 }
 
-/// Handle one keyboard navigation event by invoking the user's
-/// `on_action` callback the same way a mouse click would.
-///
-/// Resolved against the latest flattened node list captured during `build()`.
-/// Returning to `build()` after this fires a fresh flatten on the next rebuild.
-fn handle_key<State, Id>(
-    state: &mut State,
-    action: KeyAction,
-    flat_nodes: &[FlattenedNode<Id>],
-    selected_index: Option<usize>,
-    handler: Option<&(dyn Fn(&mut State, &Id, TreeAction) + Send + Sync)>,
-) where
-    Id: Clone,
+/// A visible node: its view, and the label type-to-jump matches.
+struct Item<State: 'static> {
+    label: String,
+    view: Arc<AnyWidgetView<State, ()>>,
+}
+
+/// The rows of a [`TreeView`]: the visible nodes at the time it was built.
+pub struct TreeRows<State: 'static, K> {
+    flat: Vec<FlattenedNode<K>>,
+    items: Vec<Item<State>>,
+}
+
+impl<State, K> RowSource for TreeRows<State, K>
+where
+    State: 'static,
+    K: Clone + PartialEq + Send + Sync + 'static,
 {
-    let Some(h) = handler else {
-        return;
-    };
-    if flat_nodes.is_empty() {
-        return;
+    type State = State;
+    type Key = K;
+    type Snapshot = ();
+
+    fn snapshot(&self, _state: &State) {}
+
+    fn len(&self, _snapshot: &()) -> usize {
+        self.items.len()
     }
 
-    let max_idx = flat_nodes.len() - 1;
-    let cur = selected_index.unwrap_or(0);
+    fn key(&self, _state: &State, _snapshot: &(), row: usize) -> Option<K> {
+        self.flat.get(row).map(|node| node.id.clone())
+    }
 
-    let select_at = |state: &mut State, idx: usize| {
-        if let Some(node) = flat_nodes.get(idx) {
-            h(state, &node.id, TreeAction::Select);
-        }
-    };
+    fn label<'s>(
+        &'s self,
+        _state: &'s State,
+        _snapshot: &'s (),
+        row: usize,
+    ) -> Option<Cow<'s, str>> {
+        self.items.get(row).map(|item| item.label.as_str().into())
+    }
 
-    match action {
-        KeyAction::Up => {
-            let next = cur.saturating_sub(1);
-            select_at(state, next);
+    fn reported_keys(&self) -> ReportedKeys {
+        ReportedKeys {
+            typed: true,
+            tree: true,
         }
-        KeyAction::Down => {
-            let next = (cur + 1).min(max_idx);
-            select_at(state, next);
-        }
-        KeyAction::Home => {
-            select_at(state, 0);
-        }
-        KeyAction::End => {
-            select_at(state, max_idx);
-        }
-        KeyAction::PageUp => {
-            let next = cur.saturating_sub(PAGE_SIZE);
-            select_at(state, next);
-        }
-        KeyAction::PageDown => {
-            let next = (cur + PAGE_SIZE).min(max_idx);
-            select_at(state, next);
-        }
-        KeyAction::Left => {
-            // If the focused node is expanded, collapse it. Otherwise jump
-            // to its parent (matches macOS Finder / VS Code default).
-            if let Some(node) = flat_nodes.get(cur) {
-                if node.is_expanded && node.is_expandable {
-                    h(state, &node.id, TreeAction::Toggle);
-                } else if let Some(parent) = node.parent_index {
-                    select_at(state, parent);
-                }
-            }
-        }
-        KeyAction::Right => {
-            // If the focused node is expandable and collapsed, expand it.
-            // If already expanded, move to the first child.
-            if let Some(node) = flat_nodes.get(cur) {
-                if node.is_expandable {
-                    if !node.is_expanded {
-                        h(state, &node.id, TreeAction::Toggle);
-                    } else if cur + 1 <= max_idx {
-                        select_at(state, cur + 1);
-                    }
-                }
-            }
-        }
-        KeyAction::Toggle => {
-            if let Some(node) = flat_nodes.get(cur) {
-                if node.is_expandable {
-                    h(state, &node.id, TreeAction::Toggle);
-                }
-            }
-        }
-        KeyAction::Activate => {
-            if let Some(node) = flat_nodes.get(cur) {
-                h(state, &node.id, TreeAction::DoubleClick);
-            }
-        }
-        KeyAction::Edit => {
-            if let Some(node) = flat_nodes.get(cur) {
-                h(state, &node.id, TreeAction::StartEdit);
-            }
-        }
-        KeyAction::Cancel => {
-            // Escape — only meaningful while inline-editing. We dispatch
-            // unconditionally and let the user's handler decide whether
-            // there is an in-progress edit to cancel.
-            if let Some(node) = flat_nodes.get(cur) {
-                h(state, &node.id, TreeAction::CancelEdit);
-            }
-        }
+    }
+
+    fn row(&self, _state: &State, _snapshot: &(), info: RowInfo) -> RowView<State> {
+        Box::new(Arc::clone(&self.items[info.index].view))
+    }
+
+    fn on_key(
+        &self,
+        _state: &State,
+        _snapshot: &(),
+        row: usize,
+        key: RowKey,
+    ) -> Option<RowCommand<K>> {
+        tree_key(&self.flat, row, key)
     }
 }
 
@@ -694,6 +438,7 @@ fn handle_key<State, Id>(
 mod tests {
     use super::*;
     use crate::xilem::selection::SingleSelection;
+    use crate::xilem::traits::Keyed;
 
     #[derive(Clone, Debug)]
     struct Node {

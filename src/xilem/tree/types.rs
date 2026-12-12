@@ -5,14 +5,10 @@
 //! Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
 //! (compatible with the Xilem licence).
 
-//! Shared value types for the tree-view family.
+//! Value types of the tree view.
 //!
-//! `TreeAction` is dispatched by both the canonical `tree_view` builder and
-//! the legacy `tree_group` helpers. `TreeStyle` configures row-level layout
-//! (indent per depth, chevron column width, hover bg, row gap) and is also
-//! shared. Keeping these in their own module lets the legacy file
-//! (`tree_view.rs`) stay a self-contained delete-target without dragging
-//! these types with it.
+//! `TreeAction` is what the app handles; `TreeStyle` configures row-level layout (indent per
+//! depth, chevron column width, hover bg, row gap).
 
 use xilem::masonry::kurbo::Point;
 use xilem::masonry::peniko::Color;

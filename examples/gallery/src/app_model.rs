@@ -29,7 +29,7 @@ pub enum Page {
     SectionedList,
     Table,
     Tabs,
-    Menu,
+    Dropdown,
     Calendar,
     Widgets,
     Chart,
@@ -40,13 +40,13 @@ pub enum Page {
 impl Page {
     /// Every page with its menu command id and its title in the Examples menu.
     pub const MENU: [(Self, &'static str, &'static str); 12] = [
-        (Self::Tree, "tree", "Tree Group"),
+        (Self::Tree, "tree", "Tree"),
         (Self::TreeView, "tree_view", "Tree View"),
         (Self::List, "list", "List View"),
         (Self::SectionedList, "sectioned_list", "Sectioned List"),
         (Self::Table, "table", "Table (10k)"),
         (Self::Tabs, "tabs", "Tabs"),
-        (Self::Menu, "menu", "Pulldown Menus"),
+        (Self::Dropdown, "dropdown", "Dropdown"),
         (Self::Calendar, "calendar", "Calendar"),
         (Self::Widgets, "widgets", "Widgets"),
         (Self::Progress, "progress", "Progress"),
@@ -72,6 +72,8 @@ pub struct AppModel {
     pub file_tree: FileNode,
     pub tree_expansion: ExpansionState<String>,
     pub tree_selection: SingleSelection<String>,
+    /// Selection of the list showing the selected folder (the list subset of the tree).
+    pub folder_list_selection: SingleSelection<String>,
     /// Last node activated by Enter / double-click, surfaced in the demo
     /// label so the user can verify Activate is wired up.
     pub tree_activated: Option<String>,
@@ -111,7 +113,7 @@ pub struct AppModel {
     pub nav_active_tab: usize,
     pub nav_show_arrows: bool,
 
-    // Menu demo state
+    // Dropdown demo state
     pub menu_last_action: String,
     pub dropdown_selected_index: usize,
     pub dark_mode: bool,
@@ -157,17 +159,19 @@ pub struct AppModel {
     pub app_running: bool,
 }
 
+/// Find the node by `path`.
+fn find_node<'a>(node: &'a FileNode, target: &str) -> Option<&'a FileNode> {
+    if node.path == target {
+        return Some(node);
+    }
+    node.children
+        .iter()
+        .find_map(|child| find_node(child, target))
+}
+
 /// Find the node's `name` field by `path`. Used to seed the rename buffer.
 fn find_node_name(node: &FileNode, target: &str) -> Option<String> {
-    if node.path == target {
-        return Some(node.name.clone());
-    }
-    for child in &node.children {
-        if let Some(found) = find_node_name(child, target) {
-            return Some(found);
-        }
-    }
-    None
+    find_node(node, target).map(|node| node.name.clone())
 }
 
 impl AppModel {
@@ -186,6 +190,7 @@ impl AppModel {
                 "tests".to_string(),
             ]),
             tree_selection: SingleSelection::new(),
+            folder_list_selection: SingleSelection::new(),
             tree_activated: None,
             tree_editing: None,
             tree_editing_text: String::new(),
@@ -233,7 +238,7 @@ impl AppModel {
             nav_active_tab: 0,
             nav_show_arrows: false,
 
-            // Menu
+            // Dropdown
             menu_last_action: "(none)".to_string(),
             dropdown_selected_index: 0,
             dark_mode: true,
@@ -274,6 +279,20 @@ impl AppModel {
             // App lifecycle
             app_running: true,
         }
+    }
+
+    /// Whether the node with this id is a folder.
+    pub fn is_dir(&self, id: &str) -> bool {
+        find_node(&self.file_tree, id).is_some_and(|node| node.is_dir)
+    }
+
+    /// The children of the selected folder: the list subset of the tree.
+    pub fn selected_folder_children(&self) -> &[FileNode] {
+        self.tree_selection
+            .selected()
+            .and_then(|id| find_node(&self.file_tree, id))
+            .filter(|node| node.is_dir)
+            .map_or(&[], |node| node.children.as_slice())
     }
 
     // Tree actions

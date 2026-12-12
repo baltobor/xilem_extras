@@ -7,6 +7,8 @@
 
 //! Dropdown select widget that opens a dropdown list when clicked.
 
+#![allow(deprecated)]
+
 use std::any::TypeId;
 use std::sync::Arc;
 
@@ -41,6 +43,9 @@ const PADDING_V: f64 = 6.0;
 
 /// Action emitted when a dropdown selection changes.
 #[derive(PartialEq, Debug, Clone)]
+#[deprecated(
+    note = "mainline masonry has it: use `masonry::widgets::Selector`. It will be removed in one of the next updates."
+)]
 pub struct DropdownSelectAction {
     /// The selected option value.
     pub value: String,
@@ -50,6 +55,9 @@ pub struct DropdownSelectAction {
 
 /// A dropdown select widget that displays the current selection and opens
 /// a dropdown list when clicked.
+#[deprecated(
+    note = "mainline masonry has it: use `masonry::widgets::Selector`. It will be removed in one of the next updates."
+)]
 pub struct DropdownSelect {
     /// Label showing the current selection.
     label: WidgetPod<Label>,

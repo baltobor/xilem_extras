@@ -11,9 +11,9 @@ use masonry::layout::{AsUnit, Length};
 use xilem::WidgetView;
 use xilem::masonry::peniko::Color;
 use xilem::style::Style;
-use xilem::view::{CrossAxisAlignment, button, flex_col, flex_row, label};
+use xilem::view::{CrossAxisAlignment, FlexExt, button, flex_col, flex_row, label};
 
-use xilem_extras::xilem::list::{ListViewAction, ListViewStyle, list_view_styled};
+use xilem_extras::xilem::list::{ListStyle, RowAction, list};
 use xilem_extras::xilem::theme::Theme;
 use xilem_extras::xilem::traits::SelectionState;
 use xilem_material_icons::{FONT_FAMILY, ICON_SIZE_SM, icons};
@@ -62,46 +62,42 @@ pub fn list_demo(model: &mut AppModel) -> impl WidgetView<AppModel, ()> + use<'_
     let contact_ids: Vec<u64> = model.contacts.iter().map(|c| c.id).collect();
     model.list_selection.set_items(contact_ids);
 
-    // Use the new virtualized list view with keyboard navigation
-    let list_view = list_view_styled(
-        &model.contacts,
-        &model.list_selection,
-        ListViewStyle::new()
-            .row_height(52.0) // Account for two-line rows
-            .hover_bg(theme.hover_bg())
-            .selected_bg(theme.active_bg())
-            .striped(true)
-            .stripe_bg(theme.section_bg()),
-        move |state: &mut AppModel, idx, is_selected, is_striped| {
-            let contact = &state.contacts[idx];
+    // Virtualized, with keyboard navigation and type-to-jump
+    let list_view = list(|m: &AppModel| &m.contacts)
+        .row(move |contact, info| {
             contact_row(
                 contact.name.clone(),
                 contact.email.clone(),
-                is_selected,
-                is_striped,
+                info.selected,
+                info.striped,
                 theme,
             )
-        },
-        |state: &mut AppModel, action| {
-            match action {
-                ListViewAction::Select(id, mods) => state.list_selection.select(id, mods),
-                ListViewAction::Activate(_id) => {
-                    // Double-click / Enter action (e.g., open contact details)
-                }
+        })
+        .label_for(|contact| contact.name.clone())
+        .style(ListStyle {
+            row_height: 52.0, // Account for two-line rows
+            striped: true,
+        })
+        .hover_bg(theme.hover_bg())
+        .selection(|m| &m.list_selection)
+        .on_action(|state, action| {
+            if let RowAction::Select(id, mods) = action {
+                state.list_selection.select(id, mods);
             }
-        },
-    );
+            // RowAction::Activate (double-click / Enter) could open the contact details
+        })
+        .build();
 
     flex_col((
         label("Contacts (Virtualized List)")
             .text_size(16.0)
             .weight(xilem::FontWeight::BOLD)
             .color(theme.text()),
-        label("Arrow keys to navigate, Shift+click for range, Cmd+click to toggle")
+        label("Arrow keys or a letter to navigate, Shift+click for range, Cmd+click to toggle")
             .text_size(12.0)
             .color(theme.text_secondary()),
         // Virtualized list (handles its own scrolling)
-        list_view,
+        list_view.flex(1.0),
         // Selection info
         flex_row((
             label(format!(

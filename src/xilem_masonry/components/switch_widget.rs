@@ -7,6 +7,8 @@
 
 //! Xilem view for the switch widget.
 
+#![allow(deprecated)]
+
 use std::marker::PhantomData;
 
 use xilem::core::{MessageCtx, MessageResult, Mut, View, ViewMarker};
@@ -15,6 +17,9 @@ use xilem::{Pod, ViewCtx};
 use crate::masonry::components::switch_widget::{SwitchToggled, SwitchWidget};
 
 /// Compact synth-styled on/off switch view.
+#[deprecated(
+    note = "mainline xilem has it: use `xilem::view::switch` (widget: `masonry::widgets::Switch`). It will be removed in one of the next updates."
+)]
 pub fn synth_switch<F, State, Action>(on: bool, callback: F) -> SynthSwitch<State, Action, F>
 where
     F: Fn(&mut State, bool) -> Action + Send + Sync + 'static,
@@ -29,6 +34,9 @@ where
 }
 
 #[must_use = "View values do nothing unless provided to Xilem."]
+#[deprecated(
+    note = "mainline xilem has it: use `xilem::view::switch` (widget: `masonry::widgets::Switch`). It will be removed in one of the next updates."
+)]
 pub struct SynthSwitch<State, Action, F> {
     on: bool,
     callback: F,

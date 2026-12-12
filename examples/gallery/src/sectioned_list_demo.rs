@@ -10,12 +10,10 @@
 use masonry::layout::{AsUnit, Length};
 use xilem::masonry::peniko::Color;
 use xilem::style::Style;
-use xilem::view::{CrossAxisAlignment, button, flex_col, flex_row, label};
+use xilem::view::{CrossAxisAlignment, FlexExt, button, flex_col, flex_row, label};
 use xilem::{FontWeight, WidgetView};
 
-use xilem_extras::xilem::list::{
-    ListViewAction, ListViewStyle, SectionDef, SectionedRowInfo, list_view_sectioned,
-};
+use xilem_extras::xilem::list::{ListSection, ListStyle, RowAction, list};
 use xilem_extras::xilem::theme::Theme;
 use xilem_extras::xilem::traits::SelectionState;
 use xilem_material_icons::{FONT_FAMILY, ICON_SIZE_SM, icons};
@@ -26,8 +24,8 @@ const ICON_STAR: Color = Color::from_rgb8(255, 200, 50);
 const ICON_RECENT: Color = Color::from_rgb8(100, 150, 255);
 const ICON_CONTACT: Color = Color::from_rgb8(100, 180, 100);
 
-fn section_header(title: String, theme: Theme) -> impl WidgetView<AppModel, ()> {
-    flex_row((label(title)
+fn section_header(title: &str, theme: Theme) -> impl WidgetView<AppModel, ()> + use<> {
+    flex_row((label(title.to_string())
         .text_size(12.0)
         .weight(FontWeight::BOLD)
         .color(theme.text_secondary()),))
@@ -76,77 +74,50 @@ pub fn sectioned_list_demo(model: &mut AppModel) -> impl WidgetView<AppModel, ()
 
     // Create sections from contacts
     // For demo: first 3 are "Favorites", next 5 are "Recent", rest are "All"
-    let favorites = if model.contacts.len() >= 3 {
-        &model.contacts[0..3]
-    } else {
-        &model.contacts[..]
-    };
-
-    let recent_start = favorites.len().min(model.contacts.len());
-    let recent_end = (recent_start + 5).min(model.contacts.len());
-    let recent = &model.contacts[recent_start..recent_end];
-
-    let all_start = recent_end;
-    let all = if all_start < model.contacts.len() {
-        &model.contacts[all_start..]
-    } else {
-        &model.contacts[0..0]
-    };
-
-    let sections = [
-        SectionDef::new("Favorites", favorites),
-        SectionDef::new("Recent", recent),
-        SectionDef::new("All Contacts", all),
+    let count = model.contacts.len();
+    let recent_start = count.min(3);
+    let all_start = (recent_start + 5).min(count);
+    let sections = vec![
+        ListSection::new("Favorites", 0..recent_start),
+        ListSection::new("Recent", recent_start..all_start),
+        ListSection::new("All Contacts", all_start..count),
     ];
 
     // Update selection item order
     let contact_ids: Vec<u64> = model.contacts.iter().map(|c| c.id).collect();
     model.sectioned_list_selection.set_items(contact_ids);
 
-    let list_view = list_view_sectioned(
-        &sections,
-        &model.sectioned_list_selection,
-        ListViewStyle::new()
-            .row_height(52.0)
-            .selected_bg(theme.active_bg())
-            .striped(true)
-            .stripe_bg(theme.section_bg()),
-        move |state: &mut AppModel, row_info| match row_info {
-            SectionedRowInfo::Header { title, .. } => section_header(title, theme).boxed(),
-            SectionedRowInfo::Item {
-                section_index,
-                global_item_index,
-                is_selected,
-                is_striped,
-                ..
-            } => {
-                let contact = &state.contacts[global_item_index];
-                let (icon, icon_color) = match section_index {
-                    0 => (icons::STAR, ICON_STAR),
-                    1 => (icons::SCHEDULE, ICON_RECENT),
-                    _ => (icons::PERSON, ICON_CONTACT),
-                };
-                contact_item(
-                    contact.name.clone(),
-                    contact.email.clone(),
-                    icon,
-                    icon_color,
-                    is_selected,
-                    is_striped,
-                    theme,
-                )
-                .boxed()
+    let list_view = list(|m: &AppModel| &m.contacts)
+        .sections(sections)
+        .section_header(move |title| section_header(title, theme))
+        .row(move |contact, info| {
+            let (icon, icon_color) = match info.section {
+                Some(0) => (icons::STAR, ICON_STAR),
+                Some(1) => (icons::SCHEDULE, ICON_RECENT),
+                _ => (icons::PERSON, ICON_CONTACT),
+            };
+            contact_item(
+                contact.name.clone(),
+                contact.email.clone(),
+                icon,
+                icon_color,
+                info.selected,
+                info.striped,
+                theme,
+            )
+        })
+        .label_for(|contact| contact.name.clone())
+        .style(ListStyle {
+            row_height: 52.0,
+            striped: true,
+        })
+        .selection(|m| &m.sectioned_list_selection)
+        .on_action(|state, action| {
+            if let RowAction::Select(id, mods) = action {
+                state.sectioned_list_selection.select(id, mods);
             }
-        },
-        |state: &mut AppModel, action| {
-            match action {
-                ListViewAction::Select(id, mods) => state.sectioned_list_selection.select(id, mods),
-                ListViewAction::Activate(_id) => {
-                    // Double-click / Enter action
-                }
-            }
-        },
-    );
+        })
+        .build();
 
     flex_col((
         label("Sectioned Contacts")
@@ -156,7 +127,7 @@ pub fn sectioned_list_demo(model: &mut AppModel) -> impl WidgetView<AppModel, ()
         label("Grouped list with section headers, keyboard navigation")
             .text_size(12.0)
             .color(theme.text_secondary()),
-        list_view,
+        list_view.flex(1.0),
         // Selection info
         flex_row((
             label(format!(

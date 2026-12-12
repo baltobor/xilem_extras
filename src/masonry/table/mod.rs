@@ -10,6 +10,4 @@ pub mod widget;
 
 pub use column_layout::{ColumnBox, ColumnResizeMode};
 pub use resizable_header::{ColumnLayoutAction, ColumnResizeAction, ResizableHeader};
-pub use widget::{
-    TableHeaderClickAction, TableRangeAction, TableRowClickAction, TableWidget, TableWidgetAction,
-};
+pub use widget::{TableHeaderClickAction, TableWidget, TableWidgetAction};

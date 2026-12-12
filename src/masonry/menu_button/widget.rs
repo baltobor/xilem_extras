@@ -6,6 +6,9 @@
 //! (compatible with the Xilem licence).
 
 //! Menu button widget that opens a dropdown menu layer when clicked.
+//!
+//! Mainline has no counterpart: its `Selector` picks one of several values, while this opens
+//! commands, check marks and submenus.
 
 use std::any::TypeId;
 use std::sync::Mutex;

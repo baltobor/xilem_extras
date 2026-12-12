@@ -7,6 +7,8 @@
 
 //! Xilem view for the radio widget.
 
+#![allow(deprecated)]
+
 use std::marker::PhantomData;
 
 use xilem::core::{MessageCtx, MessageResult, Mut, View, ViewMarker};
@@ -16,6 +18,9 @@ use xilem::{Pod, ViewCtx};
 use crate::masonry::components::radio_widget::{RadioToggled, RadioWidget};
 
 /// Synth-styled single radio button view.
+#[deprecated(
+    note = "mainline xilem has it: use `xilem::view::radio_button` (widget: `masonry::widgets::RadioButton`). It will be removed in one of the next updates."
+)]
 pub fn synth_radio<F, State, Action>(selected: bool, callback: F) -> SynthRadio<State, Action, F>
 where
     F: Fn(&mut State, bool) -> Action + Send + Sync + 'static,
@@ -31,6 +36,9 @@ where
 }
 
 #[must_use = "View values do nothing unless provided to Xilem."]
+#[deprecated(
+    note = "mainline xilem has it: use `xilem::view::radio_button` (widget: `masonry::widgets::RadioButton`). It will be removed in one of the next updates."
+)]
 pub struct SynthRadio<State, Action, F> {
     selected: bool,
     callback: F,
