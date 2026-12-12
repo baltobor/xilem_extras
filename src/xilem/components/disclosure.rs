@@ -11,6 +11,7 @@ use xilem::masonry::imaging::Painter;
 use xilem::masonry::kurbo::{Affine, BezPath, Stroke};
 use xilem::masonry::layout::AsUnit;
 use xilem::masonry::peniko::Color;
+use xilem::masonry::properties::Dimensions;
 use xilem::style::Style as _;
 use xilem::view::{canvas, sized_box};
 use xilem::{AnyWidgetView, WidgetView};
@@ -103,7 +104,9 @@ impl Disclosure {
                 .transform(turn.then_translate((area / 2.0).to_vec2()))
                 .draw();
         });
-        sized_box(arrow).width(size.px()).height(size.px()).boxed()
+        sized_box(arrow)
+            .dims(Dimensions::fixed(size.px(), size.px()))
+            .boxed()
     }
 }
 

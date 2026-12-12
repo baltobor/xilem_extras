@@ -191,17 +191,31 @@ fn contact_row(contact: &Contact, selected: bool) -> impl WidgetView<AppModel> {
 
 ### Dropdown
 
+Pick one value from a list:
+
 ```rust
-use xilem_extras::{menu_button, menu_item, separator};
+use xilem_extras::xilem::dropdown_select::dropdown_select;
+
+dropdown_select(
+    model.size_index,
+    vec!["Small".into(), "Medium".into(), "Large".into()],
+    |model: &mut AppModel, _value: &str, index: usize| model.size_index = index,
+)
+```
+
+A single button that opens a list of commands. For the menus of a window use the
+[menu bar](#menu-bar):
+
+```rust
+use xilem_extras::xilem::menu_button::menu_button;
+use xilem_extras::xilem::menu_items::{menu_item, separator};
 
 menu_button(
-    label("File"),
+    label("Actions"),
     (
-        menu_item("New", |model: &mut AppModel| model.new_file()),
-        menu_item("Open...", |model| model.open_file()),
+        menu_item("Duplicate", |model: &mut AppModel| model.duplicate()),
         separator(),
-        menu_item("Save", |model| model.save_file()),
-        menu_item("Exit", |model| model.exit()),
+        menu_item("Delete", |model: &mut AppModel| model.delete()),
     ),
 )
 ```

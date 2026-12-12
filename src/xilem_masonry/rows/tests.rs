@@ -23,14 +23,15 @@ use xilem::masonry::core::{
 };
 use xilem::masonry::dpi::PhysicalPosition;
 use xilem::masonry::kurbo::{Point, Vec2};
-use xilem::masonry::widgets::{Portal, TextArea};
+use xilem::masonry::widgets::{Flex, Portal, TextArea};
 use xilem::style::Style as _;
-use xilem::view::label;
+use xilem::view::{flex_row, label};
 use xilem::{Pod, ViewCtx, WidgetView};
 
 use crate::masonry::list::ListWidget;
 use crate::masonry::table::TableWidget;
 use crate::masonry::virtual_rows::RowHost;
+use crate::xilem::components::disclosure;
 use crate::xilem::list::{ListSection, RowAction, list};
 use crate::xilem::selection::SingleSelection;
 use crate::xilem::table::{ColumnWidths, SortDirection, SortOrder, TableAction, column, table};
@@ -634,4 +635,16 @@ fn the_table_jumps_in_the_sorted_column() {
     found.sort();
     assert_eq!(found[0], "Build");
     assert!(found.contains(&"bar".to_string()));
+}
+
+/// In a custom row nothing but its own size keeps the arrow narrow.
+#[test]
+fn the_arrow_is_as_wide_as_its_size_says() {
+    let mut app: App<_, Flex> = App::new(small(), |_: &mut Model| {
+        flex_row((disclosure(true).size(20.0).build(), label("folder")))
+    });
+    let _ = app.harness.redraw();
+    let row = app.harness.root_widget();
+    let arrow = row.children()[0].ctx().border_box().size();
+    assert_eq!((arrow.width, arrow.height), (20.0, 20.0));
 }
