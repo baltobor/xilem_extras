@@ -277,6 +277,20 @@ impl RowScrollState {
         }
     }
 
+    /// The first visible row, the anchor for [`place_row`](Self::place_row); `None` at the
+    /// very top, where new rows above should come into view rather than push the view.
+    pub fn anchor_row(&self) -> Option<usize> {
+        (self.position > 0.0 && self.item_count > 0).then(|| self.row_at(self.position))
+    }
+
+    /// Scrolls so that the top of `row` is at `y` from the top of the viewport (within the
+    /// content). Rows above that were added or removed then do not move the view.
+    pub fn place_row(&mut self, row: usize, y: f64) {
+        if row < self.item_count {
+            self.scroll_to(self.top_of(row) - y);
+        }
+    }
+
     /// The top of `row`, from the top of the viewport.
     pub fn row_y(&self, row: usize) -> f64 {
         self.top_of(row) - self.position
@@ -406,6 +420,25 @@ mod tests {
         // Rows 40.. turn out twice as high as estimated.
         state.set_measured(40, &[40.0; 20]);
         assert_eq!(state.row_y(50), -5.0);
+    }
+
+    #[test]
+    fn placing_a_row_keeps_its_place_on_screen() {
+        let mut state = fixed();
+        assert_eq!(state.anchor_row(), None, "at the top");
+        state.scroll_to(20.0 * 28.0 + 10.0);
+        assert_eq!(state.anchor_row(), Some(20));
+        let y = state.row_y(20);
+        // Three rows were inserted above: row 20 is now row 23.
+        state.set_item_count(103);
+        state.place_row(23, y);
+        assert_eq!(state.row_y(23), -10.0);
+        assert_eq!(state.scroll_position(), 23.0 * 28.0 + 10.0);
+        // A row past the end is ignored; a place above the top is clamped.
+        state.place_row(500, 0.0);
+        assert_eq!(state.anchor_row(), Some(23));
+        state.place_row(0, 50.0);
+        assert_eq!(state.scroll_position(), 0.0);
     }
 
     /// Rows whose measured height changes which rows are needed must not make the state ask

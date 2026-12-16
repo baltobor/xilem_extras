@@ -13,6 +13,7 @@ use xilem::core::{MessageCtx, MessageResult, Mut, View, ViewMarker};
 use xilem::masonry::peniko::Color;
 use xilem::{Pod, ViewCtx};
 
+use super::anchor::KeyWindow;
 use super::children::RowChildren;
 use super::source::{RowAction, RowCommand, RowInfo, RowSource, RowView};
 use super::type_select;
@@ -47,7 +48,12 @@ pub struct RowsViewState<Src: RowSource> {
     len: usize,
     /// The selected key the keyboard continues from; scrolled to when it changes.
     current: Option<Src::Key>,
+    /// The keys of the loaded rows, for scroll anchoring (see `anchor.rs`).
+    window: KeyWindow<Src::Key>,
 }
+
+/// Rows whose keys are kept after the first build, before any row is loaded.
+const FIRST_WINDOW: usize = 128;
 
 /// The virtualized view of `source`.
 pub fn rows<Src: RowSource>(source: Src) -> RowsView<Src> {
@@ -241,11 +247,16 @@ impl<Src: RowSource> View<Src::State, (), ViewCtx> for RowsView<Src> {
         }
         let pod = ctx.with_action_widget(|ctx| ctx.create_pod(widget));
         let current = current_row.and_then(|row| self.source.key(app_state, &snapshot, row));
+        let mut window = KeyWindow::default();
+        window.capture(0..len.min(FIRST_WINDOW), |row| {
+            self.source.key(app_state, &snapshot, row)
+        });
         let state = RowsViewState {
             children: RowChildren::default(),
             snapshot,
             len,
             current,
+            window,
         };
         (pod, state)
     }
@@ -258,12 +269,25 @@ impl<Src: RowSource> View<Src::State, (), ViewCtx> for RowsView<Src> {
         mut element: Mut<'_, Self::Element>,
         app_state: &mut Src::State,
     ) {
+        // Scroll anchoring: where the first visible row was, before the count changes.
+        let anchor = element.scroll_anchor();
         view_state.snapshot = self.source.snapshot(app_state);
         let snapshot = &view_state.snapshot;
         let len = self.source.len(snapshot);
+        let placement = anchor
+            .and_then(|(row, _)| {
+                view_state
+                    .window
+                    .find(row, len, |r| self.source.key(app_state, snapshot, r))
+            })
+            .filter(|(old, new)| old != new)
+            .map(|(old, new)| (new, element.row_y(old)));
         if len != view_state.len {
             element.set_item_count(len);
             view_state.len = len;
+        }
+        if let Some((row, y)) = placement {
+            element.place_row(row, y);
         }
         if self.row_height != prev.row_height {
             element.set_row_height(self.row_height);
@@ -297,6 +321,10 @@ impl<Src: RowSource> View<Src::State, (), ViewCtx> for RowsView<Src> {
                 };
                 self.source.row(state, snapshot, info)
             });
+        let loaded = element.loaded_rows();
+        view_state
+            .window
+            .capture(loaded, |row| self.source.key(app_state, snapshot, row));
     }
 
     fn teardown(

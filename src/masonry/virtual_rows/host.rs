@@ -53,6 +53,39 @@ pub trait RowControl {
     fn focus_row(&mut self, row: usize);
     /// Focuses `row` where it is (see [`VirtualRows::set_focused_row`]).
     fn set_focused_row(&mut self, row: usize);
+
+    // Scroll anchoring. The defaults turn it off, so implementations written before it
+    // existed keep compiling and behave as they did; the implementation for every
+    // [`RowHost`] overrides all four.
+
+    /// The first visible row and its top from the top of the viewport; `None` at the very
+    /// top (see [`RowScrollState::anchor_row`](super::RowScrollState::anchor_row)).
+    ///
+    /// Defaults to `None`: no anchor, so the view never moves to keep one in place.
+    fn scroll_anchor(&mut self) -> Option<(usize, f64)> {
+        None
+    }
+
+    /// The top of `row` from the top of the viewport.
+    ///
+    /// Only asked for while [`scroll_anchor`](Self::scroll_anchor) returns an anchor;
+    /// defaults to `0.0`.
+    fn row_y(&mut self, _row: usize) -> f64 {
+        0.0
+    }
+
+    /// Scrolls so that `row` is at `y` from the top of the viewport.
+    ///
+    /// Defaults to doing nothing.
+    fn place_row(&mut self, _row: usize, _y: f64) {}
+
+    /// The rows that are loaded, or the visible ones before the first load: the rows
+    /// whose keys are kept to find the anchor again.
+    ///
+    /// Defaults to none.
+    fn loaded_rows(&mut self) -> std::ops::Range<usize> {
+        0..0
+    }
 }
 
 impl<W: RowHost> RowLoader for WidgetMut<'_, W> {
@@ -117,5 +150,30 @@ impl<W: RowHost> RowControl for WidgetMut<'_, W> {
     fn focus_row(&mut self, row: usize) {
         self.widget.rows().focus_row(row);
         self.ctx.request_layout();
+    }
+
+    fn scroll_anchor(&mut self) -> Option<(usize, f64)> {
+        let state = self.widget.rows().state();
+        state.anchor_row().map(|row| (row, state.row_y(row)))
+    }
+
+    fn row_y(&mut self, row: usize) -> f64 {
+        self.widget.rows().state().row_y(row)
+    }
+
+    fn place_row(&mut self, row: usize, y: f64) {
+        self.widget.rows().state_mut().place_row(row, y);
+        self.ctx.request_layout();
+    }
+
+    fn loaded_rows(&mut self) -> std::ops::Range<usize> {
+        let state = self.widget.rows().state();
+        let count = state.item_count();
+        let loaded = state.active_range.start.min(count)..state.active_range.end.min(count);
+        if loaded.is_empty() {
+            state.visible_range()
+        } else {
+            loaded
+        }
     }
 }

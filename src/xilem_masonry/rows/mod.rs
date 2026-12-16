@@ -22,6 +22,7 @@
 //! reads the state through a projection (`|m: &Model| &m.contacts`, as `list` and `forest`
 //! do), or holds what it needs (as `tree_view` does).
 
+mod anchor;
 mod children;
 mod source;
 #[cfg(test)]

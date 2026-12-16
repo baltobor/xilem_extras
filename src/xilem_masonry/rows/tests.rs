@@ -461,6 +461,78 @@ fn an_unchanged_selection_does_not_scroll() {
     assert!(!app.is_in_view(301));
 }
 
+// --- MARK: Scroll anchoring
+
+/// The first visible row, its label and its top from the top of the viewport.
+fn first_visible(
+    app: &mut App<impl View<Model, (), ViewCtx, Element = Pod<ListWidget>>>,
+) -> (usize, String, f64) {
+    let (row, y) = app.rows(|rows| {
+        let state = rows.state();
+        let row = state.anchor_row().expect("scrolled away from the top");
+        (row, state.row_y(row))
+    });
+    // Row 0 is `root`, row i is the (i - 1)th child.
+    let name = app.model.root.children[row - 1].name.clone();
+    (row, name, y)
+}
+
+fn scrolled_large() -> App<impl View<Model, (), ViewCtx, Element = Pod<ListWidget>>> {
+    let mut app = App::new(large(), the_tree);
+    app.harness.mouse_move(Point::new(50.0, 50.0));
+    app.harness.mouse_wheel(Vec2::new(0.0, -2005.0));
+    app.settle();
+    app
+}
+
+#[test]
+fn rows_added_above_do_not_move_the_view() {
+    let mut app = scrolled_large();
+    let (row, name, y) = first_visible(&mut app);
+    app.update(|model| {
+        let added = (0..5).map(|i| node(&format!("new{i}"), vec![]));
+        model.root.children.splice(0..0, added);
+    });
+    let (new_row, new_name, new_y) = first_visible(&mut app);
+    assert_eq!(
+        (new_row, new_name.as_str(), new_y),
+        (row + 5, name.as_str(), y)
+    );
+}
+
+#[test]
+fn a_removed_first_row_gives_way_to_the_next_one() {
+    let mut app = scrolled_large();
+    let (row, name, _) = first_visible(&mut app);
+    let next_y = app.rows(|rows| rows.state().row_y(row + 1));
+    let next = app.model.root.children[row].name.clone();
+    app.update(|model| model.root.children.retain(|n| n.name != name));
+    // The next row moved up by one in the list, and stays where it was on screen.
+    assert_eq!(app.model.root.children[row - 1].name, next);
+    assert_eq!(app.rows(|rows| rows.state().row_y(row)), next_y);
+}
+
+#[test]
+fn rows_added_below_the_first_one_leave_it_alone() {
+    let mut app = scrolled_large();
+    let before = first_visible(&mut app);
+    app.update(|model| {
+        model
+            .root
+            .children
+            .insert(before.0 + 2, node("new", vec![]))
+    });
+    assert_eq!(first_visible(&mut app), before);
+}
+
+#[test]
+fn at_the_top_rows_added_above_come_into_view() {
+    let mut app = App::new(large(), the_tree);
+    app.update(|model| model.root.children.insert(0, node("new", vec![])));
+    assert_eq!(app.rows(|rows| rows.state().scroll_position()), 0.0);
+    assert!(app.is_in_view(1));
+}
+
 /// So a tree in a scrollable page does not swallow the wheel.
 #[test]
 fn a_wheel_the_tree_cannot_use_goes_to_its_ancestors() {
