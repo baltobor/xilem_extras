@@ -28,4 +28,4 @@ smallvec = "1"
 [dev-dependencies]
 masonry = { git = "https://github.com/linebender/xilem", branch = "main", features = ["testing"] }
 tokio = { version = "1", features = ["rt-multi-thread", "time"] }
-imaging_vello = "0.0.3"
+imaging_vello = "0.0.4"
