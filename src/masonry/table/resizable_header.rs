@@ -528,12 +528,12 @@ impl Widget for ResizableHeader {
         }
     }
 
-    fn get_cursor(&self, ctx: &QueryCtx<'_>, pos: Point) -> CursorIcon {
+    fn get_cursor(&self, ctx: &QueryCtx<'_>, pos: Point) -> Option<CursorIcon> {
         let local_pos = ctx.to_local(pos);
         if ctx.is_active() || self.hit_test_divider(local_pos.x).is_some() {
-            CursorIcon::EwResize
+            Some(CursorIcon::EwResize)
         } else {
-            CursorIcon::Default
+            Some(CursorIcon::Default)
         }
     }
 

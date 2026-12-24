@@ -176,8 +176,8 @@ impl Widget for ListWidget {
         self.rows.paint_scrollbar(painter);
     }
 
-    fn get_cursor(&self, _ctx: &QueryCtx<'_>, _pos: Point) -> CursorIcon {
-        CursorIcon::Default
+    fn get_cursor(&self, _ctx: &QueryCtx<'_>, _pos: Point) -> Option<CursorIcon> {
+        Some(CursorIcon::Default)
     }
 
     fn accessibility_role(&self) -> Role {

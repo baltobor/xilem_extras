@@ -107,8 +107,9 @@ fn content_is_laid_out_below_the_bar() {
 fn shortcuts_activate_enabled_commands_only() {
     let mut harness = harness();
     let host = harness.root_id();
-    // The host is the focus fallback, as xilem sets it up for the outermost view.
-    harness.render_root().set_focus_fallback(Some(host));
+    // Shortcuts reach the host from a focused widget inside it (masonry
+    // has no focus fallback any more); the host stands in for that widget.
+    harness.render_root().focus_on(Some(host));
 
     press(&mut harness, KeyboardKey::Character("n".into()), primary());
     let action = harness.pop_action::<MenuCommand>();
@@ -136,7 +137,7 @@ fn clicking_a_title_then_a_command_activates_it() {
 fn escape_and_outside_clicks_close_the_menu() {
     let mut harness = harness();
     let host = harness.root_id();
-    harness.render_root().set_focus_fallback(Some(host));
+    harness.render_root().focus_on(Some(host));
     let bar = content_rect(&harness).y0;
     let first_row = Point::new(40., bar + 4. + bar / 2.);
 

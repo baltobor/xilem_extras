@@ -528,10 +528,10 @@ impl Widget for TableWidget {
         }
     }
 
-    fn get_cursor(&self, ctx: &QueryCtx<'_>, pos: Point) -> CursorIcon {
+    fn get_cursor(&self, ctx: &QueryCtx<'_>, pos: Point) -> Option<CursorIcon> {
         let local_pos = ctx.to_local(pos);
         if self.rows.scrollbar_hit_test(local_pos) {
-            return CursorIcon::Default;
+            return Some(CursorIcon::Default);
         }
         // Defensive correctness: keep the cursor consistent with the
         // full-height highlight during an active drag. In practice this
@@ -546,10 +546,10 @@ impl Widget for TableWidget {
             let divider_start = column_layout::divider_start(col, self.direction);
             let divider_center = divider_start + DIVIDER_WIDTH / 2.0;
             if (local_pos.x - divider_center).abs() <= DIVIDER_HIT_AREA {
-                return CursorIcon::EwResize;
+                return Some(CursorIcon::EwResize);
             }
         }
-        CursorIcon::Default
+        Some(CursorIcon::Default)
     }
 
     fn accessibility_role(&self) -> Role {
