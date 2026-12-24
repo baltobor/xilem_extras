@@ -23,7 +23,7 @@ use masonry::properties::Padding;
 use xilem::AnyWidgetView;
 use xilem::masonry::peniko::Color;
 use xilem::style::Style;
-use xilem::view::{CrossAxisAlignment, flex_row, label, sized_box};
+use xilem::view::{CrossAxisAlignment, FlexExt, flex_row, label, sized_box};
 
 use crate::xilem::components::{disclosure, row_button};
 
@@ -97,7 +97,9 @@ impl DisclosureRow {
         content: Box<AnyWidgetView<State, ()>>,
         on_toggle: impl Fn(&mut State) + Send + Sync + 'static,
     ) -> Box<AnyWidgetView<State, ()>> {
-        let row = flex_row((self.chevron_column(on_toggle), content))
+        // The content takes the rest of the row, so its clicks reach as far
+        // as the row's hover and selection are painted (HighlightFill::Row).
+        let row = flex_row((self.chevron_column(on_toggle), content.flex(1.0)))
             .cross_axis_alignment(CrossAxisAlignment::Center)
             .gap(4.px())
             .padding(Padding {
