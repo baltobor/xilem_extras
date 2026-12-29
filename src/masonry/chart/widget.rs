@@ -13,7 +13,6 @@
 //! - Bar or line rendering
 //! - Value labels above data points
 
-use xilem::Color;
 use xilem::masonry::accesskit::{Node, Role};
 use xilem::masonry::core::{
     AccessCtx, BrushIndex, ChildrenIds, EventCtx, LayoutCtx, MeasureCtx, PaintCtx, PointerEvent,
@@ -25,6 +24,7 @@ use xilem::masonry::kurbo::{Affine, Axis, BezPath, Line, Point, Rect, RoundedRec
 use xilem::masonry::layout::{LenReq, Length};
 use xilem::masonry::parley::{Layout as ParleyLayout, StyleSet};
 use xilem::masonry::peniko::{Brush, Fill};
+use xilem::peniko::Color;
 
 // Layout constants
 const PADDING_LEFT: f64 = 40.0; // Space for Y-axis labels

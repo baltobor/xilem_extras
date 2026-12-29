@@ -26,7 +26,7 @@ const CHILD_VIEW_ID: ViewId = ViewId::new(0x5e_e7_a0_01);
 /// # Example
 ///
 /// ```ignore
-/// use xilem::view::{flex_col, label, button};
+/// use xilem::views::{flex_col, label, button};
 /// use xilem_extras::sheet;
 ///
 /// if model.show_modal {
@@ -62,7 +62,7 @@ pub struct SheetView<State, Action, V, F> {
 /// # Example
 ///
 /// ```ignore
-/// use xilem::view::{flex_col, label, button};
+/// use xilem::views::{flex_col, label, button};
 /// use xilem_extras::sheet;
 ///
 /// sheet(

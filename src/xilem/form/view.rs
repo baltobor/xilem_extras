@@ -12,7 +12,7 @@ use masonry::layout::{AsUnit, Length};
 use xilem::WidgetView;
 use xilem::masonry::peniko::Color;
 use xilem::style::Style;
-use xilem::view::{CrossAxisAlignment, FlexExt, FlexSequence, flex_col, flex_row, label};
+use xilem::views::{CrossAxisAlignment, FlexExt, FlexSequence, flex_col, flex_row, label};
 
 use crate::xilem::components::{CheckboxStyle, group_box, styled_check, styled_check_colored};
 use crate::xilem::theme::Theme;

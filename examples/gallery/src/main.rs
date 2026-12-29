@@ -26,18 +26,10 @@ mod tree_view_demo;
 mod widgets_demo;
 
 use masonry::layout::{AsUnit, Length};
-use masonry::theme::default_property_set;
 use xilem::masonry::peniko::Color;
 use xilem::style::Style;
-use xilem::view::{CrossAxisAlignment, button, flex_col, label, split, zstack};
-use xilem::{EventLoop, WidgetView, WindowView, Xilem, window};
-
-// External event loop support
-use masonry_winit::app::{AppDriver, MasonryState, MasonryUserEvent};
-use xilem::winit::application::ApplicationHandler;
-use xilem::winit::event::{DeviceEvent, DeviceId, StartCause, WindowEvent};
-use xilem::winit::event_loop::{ActiveEventLoop, ControlFlow};
-use xilem::winit::window::WindowId as WinitWindowId;
+use xilem::views::{CrossAxisAlignment, button, flex_col, label, split, zstack};
+use xilem::{EventLoop, WidgetView, WindowView, XilemApp, XilemAppParams, window};
 
 use app_model::{AppModel, Page};
 use xilem_extras::xilem::components::row_button;
@@ -135,7 +127,7 @@ fn modal_content() -> impl WidgetView<AppModel> {
     flex_col((
         label("Modal Overlay")
             .text_size(14.0)
-            .weight(xilem::FontWeight::BOLD)
+            .weight(xilem::style::FontWeight::BOLD)
             .color(Color::BLACK),
         label("This is a modal sheet.")
             .text_size(12.0)
@@ -163,7 +155,7 @@ fn app_logic(model: &mut AppModel) -> impl WidgetView<AppModel> + use<> {
         flex_col((
             label("xilem_extras")
                 .text_size(14.0)
-                .weight(xilem::FontWeight::BOLD)
+                .weight(xilem::style::FontWeight::BOLD)
                 .color(theme.text()),
             label("Gallery")
                 .text_size(12.0)
@@ -229,79 +221,7 @@ fn app_logic(model: &mut AppModel) -> impl WidgetView<AppModel> + use<> {
     .colors(MenuColors::from_dark(model.dark_mode))
 }
 
-// --- MARK: GalleryApp
-
-/// Application wrapper for the external event loop
-struct GalleryApp {
-    masonry_state: MasonryState,
-    app_driver: Box<dyn AppDriver>,
-}
-
-impl ApplicationHandler<MasonryUserEvent> for GalleryApp {
-    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
-        self.masonry_state
-            .handle_resumed(event_loop, &mut *self.app_driver);
-    }
-
-    fn suspended(&mut self, event_loop: &ActiveEventLoop) {
-        self.masonry_state.handle_suspended(event_loop);
-    }
-
-    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
-        self.masonry_state.handle_about_to_wait(event_loop);
-        // Wake up for widget timers (e.g. animations) the same way masonry_winit's runner does.
-        let wakeup = self.masonry_state.next_timer_wakeup();
-        event_loop.set_control_flow(wakeup.map_or(ControlFlow::Wait, ControlFlow::WaitUntil));
-    }
-
-    fn window_event(
-        &mut self,
-        event_loop: &ActiveEventLoop,
-        window_id: WinitWindowId,
-        event: WindowEvent,
-    ) {
-        self.masonry_state.handle_window_event(
-            event_loop,
-            window_id,
-            event,
-            self.app_driver.as_mut(),
-        );
-    }
-
-    fn user_event(&mut self, event_loop: &ActiveEventLoop, event: MasonryUserEvent) {
-        self.masonry_state
-            .handle_user_event(event_loop, event, self.app_driver.as_mut());
-    }
-
-    fn device_event(
-        &mut self,
-        event_loop: &ActiveEventLoop,
-        device_id: DeviceId,
-        event: DeviceEvent,
-    ) {
-        self.masonry_state.handle_device_event(
-            event_loop,
-            device_id,
-            event,
-            self.app_driver.as_mut(),
-        );
-    }
-
-    fn new_events(&mut self, event_loop: &ActiveEventLoop, cause: StartCause) {
-        self.masonry_state
-            .handle_new_events(event_loop, cause, self.app_driver.as_mut());
-    }
-
-    fn exiting(&mut self, event_loop: &ActiveEventLoop) {
-        self.masonry_state.handle_exiting(event_loop);
-    }
-
-    fn memory_warning(&mut self, event_loop: &ActiveEventLoop) {
-        self.masonry_state.handle_memory_warning(event_loop);
-    }
-}
-
-/// Window logic function for Xilem::new (returns iterator of WindowView)
+/// Window logic function for XilemAppParams::new_with_windows (returns iterator of WindowView)
 fn gallery_window_logic(
     model: &mut AppModel,
 ) -> impl Iterator<Item = WindowView<AppModel>> + use<> {
@@ -311,12 +231,8 @@ fn gallery_window_logic(
         "xilem_extras Gallery",
         app_logic(model),
     )
-    .with_options(move |o| {
-        o.with_initial_inner_size(window_size)
-            .on_close(|model: &mut AppModel| {
-                model.app_running = false;
-            })
-    });
+    .with_options(move |o| o.with_initial_inner_size(window_size))
+    .with_exit_on_close(true);
 
     std::iter::once(main_window)
 }
@@ -324,36 +240,8 @@ fn gallery_window_logic(
 // --- MARK: Application entry point
 
 fn main() {
-    // Build the event loop. On macOS winit keeps its default App menu (Quit, Hide).
-    let event_loop = EventLoop::with_user_event()
-        .build()
-        .expect("Failed to build event loop");
-
-    // Create proxy for event integration
-    let proxy = event_loop.create_proxy();
-
-    let model = AppModel::new();
-
-    // Create xilem app using Xilem::new with window logic (like rust_conductor)
-    let xilem = Xilem::new(model, gallery_window_logic).with_font(FONT_DATA.to_vec());
-
-    // Get driver and windows from xilem
-    let (driver, windows) =
-        xilem.into_driver_and_windows(move |event| proxy.send_event(event).map_err(|err| err.0));
-
-    // Create masonry state
-    let masonry_state = MasonryState::new::<imaging_vello::VelloRenderer>(
-        event_loop.create_proxy(),
-        event_loop.owned_display_handle(),
-        windows,
-        default_property_set(),
-    );
-
-    // Create and run the app
-    let mut app = GalleryApp {
-        masonry_state,
-        app_driver: Box::new(driver),
-    };
-
-    event_loop.run_app(&mut app).unwrap();
+    let params = XilemAppParams::new_with_windows(AppModel::new(), gallery_window_logic)
+        .with_font(FONT_DATA.to_vec());
+    // On macOS winit keeps its default App menu (Quit, Hide).
+    XilemApp::run(params, EventLoop::with_user_event()).expect("the event loop failed");
 }

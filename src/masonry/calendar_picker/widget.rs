@@ -22,7 +22,6 @@
 // TODO: then will be arranged from right to left?
 
 use chrono::{Datelike, Duration, Local, NaiveDate};
-use xilem::Color;
 use xilem::masonry::accesskit::{Node, Role};
 use xilem::masonry::core::{
     AccessCtx, BrushIndex, ChildrenIds, EventCtx, LayoutCtx, MeasureCtx, PaintCtx,
@@ -34,6 +33,7 @@ use xilem::masonry::kurbo::{Affine, Axis, Point, Rect, RoundedRect, Size};
 use xilem::masonry::layout::{LenReq, Length};
 use xilem::masonry::parley::{Layout as ParleyLayout, StyleSet};
 use xilem::masonry::peniko::{Brush, Fill};
+use xilem::peniko::Color;
 
 use crate::locale::CalendarLocale;
 

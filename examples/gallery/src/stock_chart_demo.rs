@@ -10,7 +10,7 @@
 use masonry::layout::{AsUnit, Length};
 use xilem::WidgetView;
 use xilem::style::Style;
-use xilem::view::{CrossAxisAlignment, button, flex_col, flex_row, label};
+use xilem::views::{CrossAxisAlignment, button, flex_col, flex_row, label};
 use xilem_extras::xilem::stock_chart::{StockBar, StockChartMode, stock_chart};
 use xilem_extras::xilem::theme::Theme;
 
@@ -77,7 +77,7 @@ pub fn stock_chart_demo(model: &mut AppModel) -> impl WidgetView<AppModel> + use
         // Header
         label("Stock Chart")
             .text_size(18.0)
-            .weight(xilem::FontWeight::BOLD)
+            .weight(xilem::style::FontWeight::BOLD)
             .color(theme.text()),
         label("OHLCV financial data visualization")
             .text_size(12.0)

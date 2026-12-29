@@ -335,9 +335,9 @@ counterparts here are deprecated and **will be removed in one of the next update
 
 | Deprecated here | Use from mainline |
 | --- | --- |
-| `synth_switch`, `SwitchWidget` | `xilem::view::switch`, `masonry::widgets::Switch` |
-| `synth_radio`, `RadioWidget` | `xilem::view::radio_button`, `masonry::widgets::RadioButton` |
-| `svg_icon`, `SvgIcon`, `SvgIconWidget` | `xilem::view::svg`, `masonry::widgets::Svg` |
+| `synth_switch`, `SwitchWidget` | `xilem::views::switch`, `masonry::widgets::Switch` |
+| `synth_radio`, `RadioWidget` | `xilem::views::radio_button`, `masonry::widgets::RadioButton` |
+| `svg_icon`, `SvgIcon`, `SvgIconWidget` | `xilem::views::svg`, `masonry::widgets::Svg` |
 | `DropdownSelect`, `SelectDropdown`, `SelectOptionItem` | `masonry::widgets::Selector`, `masonry::subwindows::SelectorMenu`, `masonry::widgets::SelectorItem` |
 
 The `dropdown_select` view stays, as mainline has no Xilem view for its `Selector` yet. So does

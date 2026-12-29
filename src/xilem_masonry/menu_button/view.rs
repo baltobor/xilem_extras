@@ -56,7 +56,7 @@ pub struct MenuButtonView<State, Action, V, I> {
 /// # Example
 ///
 /// ```ignore
-/// use xilem::view::label;
+/// use xilem::views::label;
 /// use xilem_extras::{menu_button, menu_item, separator};
 ///
 /// menu_button(

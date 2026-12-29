@@ -10,7 +10,8 @@
 use std::marker::PhantomData;
 
 use xilem::core::{MessageCtx, MessageResult, Mut, View, ViewMarker};
-use xilem::{Color, Pod, ViewCtx};
+use xilem::peniko::Color;
+use xilem::{Pod, ViewCtx};
 
 use crate::masonry::progress::round_widget::{RoundProgressSize, RoundProgressWidget};
 use crate::masonry::progress::widget::ProgressStyle;
@@ -26,7 +27,7 @@ use crate::masonry::progress::widget::ProgressStyle;
 ///
 /// ```ignore
 /// use xilem_extras::progress::{round_progress, ProgressStyle};
-/// use xilem::Color;
+/// use xilem::peniko::Color;
 ///
 /// // Plain determinate ring at the normal size.
 /// round_progress(0.42, 0.0, 1.0)

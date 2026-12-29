@@ -10,7 +10,8 @@
 use std::marker::PhantomData;
 
 use xilem::core::{MessageCtx, MessageResult, Mut, View, ViewMarker};
-use xilem::{Color, Pod, ViewCtx};
+use xilem::peniko::Color;
+use xilem::{Pod, ViewCtx};
 
 use crate::masonry::progress::widget::{ProgressBarWidget, ProgressOrientation, ProgressStyle};
 
@@ -25,7 +26,7 @@ use crate::masonry::progress::widget::{ProgressBarWidget, ProgressOrientation, P
 ///
 /// ```ignore
 /// use xilem_extras::progress::{progress_bar, ProgressStyle};
-/// use xilem::Color;
+/// use xilem::peniko::Color;
 ///
 /// // Plain download bar — single fixed colour.
 /// progress_bar(0.42, 0.0, 1.0).monochrome(Color::from_rgb8(0x4A, 0x9E, 0xFF))

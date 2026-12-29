@@ -19,7 +19,7 @@
 use masonry::layout::{AsUnit, Length};
 use xilem::WidgetView;
 use xilem::style::Style;
-use xilem::view::{CrossAxisAlignment, button, flex_col, label, portal};
+use xilem::views::{CrossAxisAlignment, button, flex_col, label, portal};
 use xilem_extras::xilem::components::{
     CheckboxStyle, LabelAlign, TextInputColors, param_selector, styled_check_colored,
     styled_secure_text_input, styled_text_input_colored, styled_text_input_with_placeholder,
@@ -46,7 +46,7 @@ pub fn widgets_demo(model: &mut AppModel) -> impl WidgetView<AppModel> + use<> {
         flex_col((
             label("Styled Widgets")
                 .text_size(16.0)
-                .weight(xilem::FontWeight::BOLD)
+                .weight(xilem::style::FontWeight::BOLD)
                 .color(text_fg),
             // Text Input Section
             flex_col((

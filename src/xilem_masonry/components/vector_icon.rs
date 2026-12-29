@@ -22,7 +22,7 @@ use xilem::masonry::imaging::record::Scene;
 use xilem::masonry::layout::AsUnit;
 use xilem::masonry::properties::Dimensions;
 use xilem::style::Style as _;
-use xilem::view::{canvas, sized_box};
+use xilem::views::{canvas, sized_box};
 
 /// An icon of `width` x `height` logical pixels, drawn by `draw` with the origin at its top
 /// left corner.

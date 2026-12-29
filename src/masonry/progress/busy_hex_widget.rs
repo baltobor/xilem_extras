@@ -19,7 +19,6 @@
 
 use std::f64::consts::{PI, TAU};
 
-use xilem::Color;
 use xilem::masonry::accesskit::{Node, Role};
 use xilem::masonry::core::{
     AccessCtx, EventCtx, LayoutCtx, MeasureCtx, PaintCtx, PointerEvent, PropertiesMut,
@@ -29,6 +28,7 @@ use xilem::masonry::imaging::Painter;
 use xilem::masonry::kurbo::{Axis, BezPath, Point, Size};
 use xilem::masonry::layout::{LenReq, Length};
 use xilem::masonry::peniko::Fill;
+use xilem::peniko::Color;
 
 use smallvec::SmallVec;
 use tracing::trace_span;

@@ -12,7 +12,7 @@ use masonry::layout::{AsUnit, Length};
 use xilem::WidgetView;
 use xilem::masonry::peniko::Color;
 use xilem::style::Style;
-use xilem::view::{CrossAxisAlignment, MainAxisAlignment, button, flex_col, flex_row, label};
+use xilem::views::{CrossAxisAlignment, MainAxisAlignment, button, flex_col, flex_row, label};
 use xilem_extras::locale::CalendarLocale;
 use xilem_extras::xilem::calendar_picker::calendar_picker;
 use xilem_extras::xilem::dropdown_select::dropdown_select;
@@ -83,7 +83,7 @@ pub fn calendar_demo(model: &mut AppModel) -> impl WidgetView<AppModel> + use<> 
     flex_col((
         label("Calendar & Time Picker")
             .text_size(16.0)
-            .weight(xilem::FontWeight::BOLD)
+            .weight(xilem::style::FontWeight::BOLD)
             .color(theme.text()),
         // Language selector row
         flex_row((
@@ -109,7 +109,7 @@ pub fn calendar_demo(model: &mut AppModel) -> impl WidgetView<AppModel> + use<> 
                     arrow_btn("<", prev),
                     label(header)
                         .text_size(12.0)
-                        .weight(xilem::FontWeight::MEDIUM)
+                        .weight(xilem::style::FontWeight::MEDIUM)
                         .color(CAL_TEXT),
                     arrow_btn(">", next),
                 ))

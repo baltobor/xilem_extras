@@ -34,13 +34,13 @@ const DEFAULT_TINT: Color = Color::from_rgb8(0xEE, 0xE6, 0xD8);
 /// Action emitted by [`RadioWidget`] on click.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[deprecated(
-    note = "mainline xilem has it: use `xilem::view::radio_button` (widget: `masonry::widgets::RadioButton`). It will be removed in one of the next updates."
+    note = "mainline xilem has it: use `xilem::views::radio_button` (widget: `masonry::widgets::RadioButton`). It will be removed in one of the next updates."
 )]
 pub struct RadioToggled(pub bool);
 
 /// Synth-styled single radio button widget.
 #[deprecated(
-    note = "mainline xilem has it: use `xilem::view::radio_button` (widget: `masonry::widgets::RadioButton`). It will be removed in one of the next updates."
+    note = "mainline xilem has it: use `xilem::views::radio_button` (widget: `masonry::widgets::RadioButton`). It will be removed in one of the next updates."
 )]
 pub struct RadioWidget {
     selected: bool,

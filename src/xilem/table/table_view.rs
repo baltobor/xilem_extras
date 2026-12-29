@@ -78,7 +78,7 @@ use xilem::masonry::layout::Length;
 use xilem::masonry::peniko::Color;
 use xilem::masonry::widgets::Portal;
 use xilem::style::Style;
-use xilem::view::label;
+use xilem::views::label;
 use xilem::{Pod, ViewCtx, WidgetView};
 
 use super::direction_detect::detect_direction;
@@ -319,7 +319,7 @@ where
     Sel: SelectionState<R::Key> + 'static,
 {
     // The table is always internally wrapped in a `Portal` (never left to
-    // the caller, unlike the earlier `xilem::view::portal(...)`-in-the-
+    // the caller, unlike the earlier `xilem::views::portal(...)`-in-the-
     // gallery approach) so `rebuild()` can get imperative `WidgetMut`
     // access to it — needed to compensate the scroll position when RTL's
     // live mirror anchor shifts every column on growth (see `rebuild()`).

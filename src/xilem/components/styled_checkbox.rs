@@ -15,7 +15,7 @@
 //! a settings/inspector form can pick "Switch" for some rows and
 //! "Radio" for others without changing the call shape.
 
-use xilem::view::{CrossAxisAlignment, checkbox, flex_row, label};
+use xilem::views::{CrossAxisAlignment, checkbox, flex_row, label};
 
 #[allow(deprecated, reason = "kept until the deprecated widgets are removed")]
 use crate::xilem_masonry::components::radio_widget::synth_radio;

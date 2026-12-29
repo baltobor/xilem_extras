@@ -15,7 +15,7 @@ use masonry::properties::Padding;
 use xilem::masonry::core::PointerButton;
 use xilem::masonry::peniko::Color;
 use xilem::style::Style;
-use xilem::view::{flex_row, label, text_input};
+use xilem::views::{flex_row, label, text_input};
 use xilem::{AnyWidgetView, WidgetView};
 
 use crate::xilem::components::{RowButtonPress, row_button_with_press};

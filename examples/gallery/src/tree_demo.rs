@@ -11,7 +11,7 @@ use masonry::layout::{AsUnit, Length};
 use xilem::masonry::peniko::Color;
 use xilem::masonry::properties::Padding;
 use xilem::style::Style;
-use xilem::view::{CrossAxisAlignment, FlexExt, flex_col, flex_row, label};
+use xilem::views::{CrossAxisAlignment, FlexExt, flex_col, flex_row, label};
 use xilem::{AnyWidgetView, WidgetView};
 
 use xilem_extras::xilem::components::{disclosure, ferris_icon, rust_gear_icon};
@@ -181,7 +181,7 @@ pub fn tree_demo(model: &mut AppModel) -> impl WidgetView<AppModel, ()> + use<> 
     flex_col((
         label("Tree and List Subset")
             .text_size(15.0)
-            .weight(xilem::FontWeight::BOLD)
+            .weight(xilem::style::FontWeight::BOLD)
             .color(theme.text()),
         label("tree(...) with custom rows; the right list shows the selected folder.")
             .text_size(12.0)

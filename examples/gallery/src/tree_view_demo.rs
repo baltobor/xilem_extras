@@ -14,7 +14,7 @@
 use masonry::layout::{AsUnit, Length};
 use xilem::masonry::peniko::Color;
 use xilem::style::Style;
-use xilem::view::{CrossAxisAlignment, FlexExt, flex_col, label};
+use xilem::views::{CrossAxisAlignment, FlexExt, flex_col, label};
 use xilem::{AnyWidgetView, WidgetView};
 use xilem_extras::xilem::components::{ferris_icon, rust_gear_icon};
 use xilem_extras::xilem::menu_items::{BoxedMenuEntry, MenuItems, menu_item, separator};
@@ -107,7 +107,7 @@ pub fn tree_view_demo(model: &mut AppModel) -> impl WidgetView<AppModel, ()> + u
     flex_col((
         label("Tree View — Keyboard Navigation")
             .text_size(15.0)
-            .weight(xilem::FontWeight::BOLD)
+            .weight(xilem::style::FontWeight::BOLD)
             .color(header_fg),
         label(format!(
             "selection: {}    activated: {}",

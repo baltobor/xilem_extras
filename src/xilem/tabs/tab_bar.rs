@@ -12,7 +12,7 @@ use std::marker::PhantomData;
 use xilem::masonry::layout::{AsUnit, Length};
 use xilem::masonry::peniko::Color;
 use xilem::style::{Padding, Style};
-use xilem::view::{FlexExt, button, flex_row, label, portal};
+use xilem::views::{FlexExt, button, flex_row, label, portal};
 use xilem::{AnyWidgetView, WidgetView};
 
 use super::TabItem;

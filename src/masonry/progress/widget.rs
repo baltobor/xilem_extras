@@ -24,7 +24,6 @@
 //! caller's domain (e.g. SOLID score 0..1, file count 0..N) as
 //! the value range directly.
 
-use xilem::Color;
 use xilem::masonry::accesskit::{Node, Role};
 use xilem::masonry::core::{
     AccessCtx, EventCtx, LayoutCtx, MeasureCtx, PaintCtx, PointerEvent, PropertiesMut,
@@ -34,6 +33,7 @@ use xilem::masonry::imaging::Painter;
 use xilem::masonry::kurbo::{Axis, Rect, Size};
 use xilem::masonry::layout::{LenReq, Length};
 use xilem::masonry::peniko::Fill;
+use xilem::peniko::Color;
 
 use smallvec::SmallVec;
 use tracing::trace_span;

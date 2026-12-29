@@ -11,7 +11,7 @@
 use masonry::layout::{AsUnit, Length};
 use xilem::WidgetView;
 use xilem::style::Style;
-use xilem::view::{flex_col, label};
+use xilem::views::{flex_col, label};
 
 use xilem_extras::xilem::dropdown_select::dropdown_select;
 use xilem_extras::xilem::theme::Theme;
@@ -24,7 +24,7 @@ pub fn dropdown_demo(model: &mut AppModel) -> impl WidgetView<AppModel> + use<'_
     flex_col((
         label("Dropdown Demo")
             .text_size(16.0)
-            .weight(xilem::FontWeight::BOLD)
+            .weight(xilem::style::FontWeight::BOLD)
             .color(theme.text()),
         label("Select from a list of options")
             .text_size(12.0)

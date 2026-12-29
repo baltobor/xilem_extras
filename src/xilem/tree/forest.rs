@@ -22,7 +22,7 @@ use std::sync::Arc;
 
 use xilem::WidgetView;
 use xilem::masonry::peniko::Color;
-use xilem::view::label;
+use xilem::views::label;
 
 use super::ExpansionState;
 use super::flatten::{FlattenedNode, flatten_forest_with_parents, node_at};

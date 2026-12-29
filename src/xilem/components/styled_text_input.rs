@@ -47,8 +47,8 @@ use masonry::peniko::color::{AlphaColor, Srgb};
 use masonry::properties::{Background, BorderColor, CaretColor, PlaceholderColor};
 
 use xilem::WidgetView;
-use xilem::view::text_input;
-use xilem::{InsertNewline, TextAlign};
+use xilem::style::{InsertNewline, TextAlign};
+use xilem::views::text_input;
 
 /// Text input color scheme.
 #[derive(Clone, Debug)]

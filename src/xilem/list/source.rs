@@ -11,11 +11,12 @@ use std::borrow::Cow;
 use std::ops::Range;
 use std::sync::Arc;
 
+use xilem::WidgetView;
 use xilem::masonry::layout::Length;
 use xilem::masonry::peniko::Color;
+use xilem::style::FontWeight;
 use xilem::style::Style as _;
-use xilem::view::label;
-use xilem::{FontWeight, WidgetView};
+use xilem::views::label;
 
 use crate::masonry::virtual_rows::{ReportedKeys, RowHeight};
 use crate::xilem::theme::Theme;

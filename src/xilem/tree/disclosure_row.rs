@@ -23,7 +23,7 @@ use masonry::properties::Padding;
 use xilem::AnyWidgetView;
 use xilem::masonry::peniko::Color;
 use xilem::style::Style;
-use xilem::view::{CrossAxisAlignment, FlexExt, flex_row, label, sized_box};
+use xilem::views::{CrossAxisAlignment, FlexExt, flex_row, label, sized_box};
 
 use crate::xilem::components::{disclosure, row_button};
 

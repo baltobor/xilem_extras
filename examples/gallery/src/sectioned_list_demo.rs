@@ -8,10 +8,11 @@
 //! Sectioned list demo - demonstrates grouped lists with section headers.
 
 use masonry::layout::{AsUnit, Length};
+use xilem::WidgetView;
 use xilem::masonry::peniko::Color;
+use xilem::style::FontWeight;
 use xilem::style::Style;
-use xilem::view::{CrossAxisAlignment, FlexExt, button, flex_col, flex_row, label};
-use xilem::{FontWeight, WidgetView};
+use xilem::views::{CrossAxisAlignment, FlexExt, button, flex_col, flex_row, label};
 
 use xilem_extras::xilem::list::{ListSection, ListStyle, RowAction, list};
 use xilem_extras::xilem::theme::Theme;

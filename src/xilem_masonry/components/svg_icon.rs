@@ -16,7 +16,7 @@ use crate::masonry::components::svg_icon::{SvgIcon, SvgIconWidget};
 
 /// Xilem view for an SVG icon.
 #[deprecated(
-    note = "mainline xilem has it: use `xilem::view::svg` (widget: `masonry::widgets::Svg`), or `vector_icon` for small icons. It will be removed in one of the next updates."
+    note = "mainline xilem has it: use `xilem::views::svg` (widget: `masonry::widgets::Svg`), or `vector_icon` for small icons. It will be removed in one of the next updates."
 )]
 pub struct SvgIconView {
     icon: SvgIcon,
@@ -24,7 +24,7 @@ pub struct SvgIconView {
 
 /// Creates an SVG icon view.
 #[deprecated(
-    note = "mainline xilem has it: use `xilem::view::svg` (widget: `masonry::widgets::Svg`), or `vector_icon` for small icons. It will be removed in one of the next updates."
+    note = "mainline xilem has it: use `xilem::views::svg` (widget: `masonry::widgets::Svg`), or `vector_icon` for small icons. It will be removed in one of the next updates."
 )]
 pub fn svg_icon(icon: SvgIcon) -> SvgIconView {
     SvgIconView { icon }

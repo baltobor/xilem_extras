@@ -153,10 +153,7 @@ pub struct AppModel {
     pub stock_chart_hover: Option<(String, f64)>,
 
     // Window ID for xilem window management
-    pub main_window_id: masonry_winit::app::WindowId,
-
-    // App lifecycle
-    pub app_running: bool,
+    pub main_window_id: xilem::WindowId,
 }
 
 /// Find the node by `path`.
@@ -274,10 +271,8 @@ impl AppModel {
             stock_chart_hover: None,
 
             // Window ID
-            main_window_id: masonry_winit::app::WindowId::next(),
-
+            main_window_id: xilem::WindowId::next(),
             // App lifecycle
-            app_running: true,
         }
     }
 
@@ -412,11 +407,5 @@ impl AppModel {
 impl Default for AppModel {
     fn default() -> Self {
         Self::new()
-    }
-}
-
-impl xilem::AppState for AppModel {
-    fn keep_running(&self) -> bool {
-        self.app_running
     }
 }

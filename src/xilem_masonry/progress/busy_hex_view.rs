@@ -10,7 +10,8 @@
 use std::marker::PhantomData;
 
 use xilem::core::{MessageCtx, MessageResult, Mut, View, ViewMarker};
-use xilem::{Color, Pod, ViewCtx};
+use xilem::peniko::Color;
+use xilem::{Pod, ViewCtx};
 
 use crate::masonry::progress::busy_hex_widget::{BusyHexSize, BusyHexWidget};
 
@@ -29,7 +30,7 @@ use crate::masonry::progress::busy_hex_widget::{BusyHexSize, BusyHexWidget};
 /// busy_hex().small()
 ///
 /// // Override the default honey amber.
-/// busy_hex().tint(xilem::Color::from_rgb8(0x4A, 0x9E, 0xFF))
+/// busy_hex().tint(xilem::peniko::Color::from_rgb8(0x4A, 0x9E, 0xFF))
 /// ```
 pub fn busy_hex<State, Action>() -> BusyHexView<State, Action> {
     BusyHexView {

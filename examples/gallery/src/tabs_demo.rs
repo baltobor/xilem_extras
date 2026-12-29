@@ -10,7 +10,7 @@
 use masonry::layout::{AsUnit, Length};
 use xilem::WidgetView;
 use xilem::style::Style;
-use xilem::view::{button, flex_col, flex_row, label, portal};
+use xilem::views::{button, flex_col, flex_row, label, portal};
 
 use xilem_extras::xilem::tabs::{NavTabBar, TabBar, TabBarColors, TabItem};
 use xilem_extras::xilem::theme::Theme;
@@ -194,7 +194,7 @@ pub fn tabs_demo(model: &mut AppModel) -> impl WidgetView<AppModel> + use<'_> {
         // Document Tabs (TabBar)
         label("TabBar - Document Tabs")
             .text_size(16.0)
-            .weight(xilem::FontWeight::BOLD)
+            .weight(xilem::style::FontWeight::BOLD)
             .color(theme.text()),
         label("Click tabs to switch, X to close, arrows to navigate")
             .text_size(12.0)
@@ -225,7 +225,7 @@ pub fn tabs_demo(model: &mut AppModel) -> impl WidgetView<AppModel> + use<'_> {
         // Navigation Tabs (NavTabBar)
         label("NavTabBar - Navigation Tabs")
             .text_size(16.0)
-            .weight(xilem::FontWeight::BOLD)
+            .weight(xilem::style::FontWeight::BOLD)
             .color(theme.text()),
         label("Fixed tabs for view switching. Auto arrows when tabs overflow.")
             .text_size(12.0)

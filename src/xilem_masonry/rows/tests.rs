@@ -25,7 +25,7 @@ use xilem::masonry::dpi::PhysicalPosition;
 use xilem::masonry::kurbo::{Point, Vec2};
 use xilem::masonry::widgets::{Flex, Portal, TextArea};
 use xilem::style::Style as _;
-use xilem::view::{flex_row, label};
+use xilem::views::{flex_row, label};
 use xilem::{Pod, ViewCtx, WidgetView};
 
 use crate::masonry::list::ListWidget;
@@ -44,8 +44,8 @@ use crate::xilem::tree::{ExpansionState, TreeAction, tree_view};
 struct NoProxy;
 
 impl RawProxy for NoProxy {
-    fn send_message(&self, _: Arc<[ViewId]>, message: SendMessage) -> Result<(), ProxyError> {
-        Err(ProxyError::DriverFinished(message))
+    fn send_message(&self, _: Arc<[ViewId]>, _: SendMessage) -> Result<(), ProxyError> {
+        Err(ProxyError::DriverFinished)
     }
 
     fn dyn_debug(&self) -> &dyn std::fmt::Debug {
@@ -300,7 +300,7 @@ fn the_tree(model: &mut Model) -> impl View<Model, (), ViewCtx, Element = Pod<Li
         .icon_for(|node: &Node| {
             let icon = label("x").padding(xilem::masonry::properties::Padding::ZERO);
             Some(
-                xilem::view::sized_box(icon)
+                xilem::views::sized_box(icon)
                     .height(xilem::masonry::layout::Length::px(node.icon))
                     .boxed(),
             )
@@ -566,7 +566,7 @@ fn a_wheel_the_tree_cannot_use_goes_to_its_ancestors() {
 #[test]
 fn a_tree_in_a_scrolling_page_is_as_large_as_its_rows() {
     let mut app = App::new(small(), |model: &mut Model| {
-        xilem::view::portal(the_tree(model))
+        xilem::views::portal(the_tree(model))
     });
     let mut sizes = || {
         app.harness.edit_root_widget(|mut portal| {

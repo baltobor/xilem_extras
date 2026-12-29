@@ -10,7 +10,7 @@
 use masonry::layout::{AsUnit, Length};
 use xilem::WidgetView;
 use xilem::style::Style;
-use xilem::view::{CrossAxisAlignment, FlexExt, button, checkbox, flex_col, flex_row, label};
+use xilem::views::{CrossAxisAlignment, FlexExt, button, checkbox, flex_col, flex_row, label};
 use xilem_extras::xilem::chart::{ChartMode, chart};
 use xilem_extras::xilem::theme::Theme;
 
@@ -77,7 +77,7 @@ pub fn chart_demo(model: &mut AppModel) -> impl WidgetView<AppModel> + use<> {
         // Header
         label("Chart Widget")
             .text_size(18.0)
-            .weight(xilem::FontWeight::BOLD)
+            .weight(xilem::style::FontWeight::BOLD)
             .color(theme.text()),
         label("Simple bar and line charts for data visualization")
             .text_size(12.0)

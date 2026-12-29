@@ -14,7 +14,7 @@ use masonry::layout::{AsUnit, Length};
 use xilem::WidgetView;
 use xilem::masonry::peniko::Color;
 use xilem::style::Style;
-use xilem::view::{CrossAxisAlignment, flex_col, flex_row, label, portal};
+use xilem::views::{CrossAxisAlignment, flex_col, flex_row, label, portal};
 use xilem_extras::xilem::progress::{ProgressStyle, busy_hex, progress_bar, round_progress};
 use xilem_extras::xilem::theme::Theme;
 
@@ -45,7 +45,7 @@ fn row(
 fn section(text: &'static str, theme: Theme) -> impl WidgetView<AppModel> + 'static {
     label(text.to_string())
         .text_size(13.0)
-        .weight(xilem::FontWeight::BOLD)
+        .weight(xilem::style::FontWeight::BOLD)
         .color(theme.text())
 }
 
@@ -69,7 +69,7 @@ fn group_a(theme: Theme) -> impl WidgetView<AppModel> + 'static {
     flex_col((
         label("Linear progress bars".to_string())
             .text_size(16.0)
-            .weight(xilem::FontWeight::BOLD)
+            .weight(xilem::style::FontWeight::BOLD)
             .color(theme.text()),
         label("Three render styles. All use linear scaling.".to_string())
             .text_size(11.0)

@@ -11,7 +11,7 @@ use masonry::layout::{AsUnit, Length};
 use xilem::WidgetView;
 use xilem::masonry::peniko::Color;
 use xilem::style::Style;
-use xilem::view::{CrossAxisAlignment, FlexExt, button, flex_col, flex_row, label};
+use xilem::views::{CrossAxisAlignment, FlexExt, button, flex_col, flex_row, label};
 
 use xilem_extras::xilem::list::{ListStyle, RowAction, list};
 use xilem_extras::xilem::theme::Theme;
@@ -91,7 +91,7 @@ pub fn list_demo(model: &mut AppModel) -> impl WidgetView<AppModel, ()> + use<'_
     flex_col((
         label("Contacts (Virtualized List)")
             .text_size(16.0)
-            .weight(xilem::FontWeight::BOLD)
+            .weight(xilem::style::FontWeight::BOLD)
             .color(theme.text()),
         label("Arrow keys or a letter to navigate, Shift+click for range, Cmd+click to toggle")
             .text_size(12.0)

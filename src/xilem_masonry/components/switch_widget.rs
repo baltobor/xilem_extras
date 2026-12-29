@@ -18,7 +18,7 @@ use crate::masonry::components::switch_widget::{SwitchToggled, SwitchWidget};
 
 /// Compact synth-styled on/off switch view.
 #[deprecated(
-    note = "mainline xilem has it: use `xilem::view::switch` (widget: `masonry::widgets::Switch`). It will be removed in one of the next updates."
+    note = "mainline xilem has it: use `xilem::views::switch` (widget: `masonry::widgets::Switch`). It will be removed in one of the next updates."
 )]
 pub fn synth_switch<F, State, Action>(on: bool, callback: F) -> SynthSwitch<State, Action, F>
 where
@@ -35,7 +35,7 @@ where
 
 #[must_use = "View values do nothing unless provided to Xilem."]
 #[deprecated(
-    note = "mainline xilem has it: use `xilem::view::switch` (widget: `masonry::widgets::Switch`). It will be removed in one of the next updates."
+    note = "mainline xilem has it: use `xilem::views::switch` (widget: `masonry::widgets::Switch`). It will be removed in one of the next updates."
 )]
 pub struct SynthSwitch<State, Action, F> {
     on: bool,

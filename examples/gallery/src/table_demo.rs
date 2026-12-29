@@ -11,7 +11,7 @@ use masonry::layout::{AsUnit, Length};
 use xilem::WidgetView;
 use xilem::masonry::peniko::Color;
 use xilem::style::Style;
-use xilem::view::{button, checkbox, flex_col, flex_row, label};
+use xilem::views::{button, checkbox, flex_col, flex_row, label};
 
 use xilem_extras::FlowDirection;
 use xilem_extras::masonry::table::ColumnResizeMode;
@@ -91,7 +91,7 @@ pub fn table_demo(model: &mut AppModel) -> impl WidgetView<AppModel> + use<'_> {
     flex_col((
         label("Table Demo")
             .text_size(16.0)
-            .weight(xilem::FontWeight::BOLD)
+            .weight(xilem::style::FontWeight::BOLD)
             .color(theme.text()),
         label(format!("{row_count} rows - only visible rows are rendered"))
             .text_size(12.0)
