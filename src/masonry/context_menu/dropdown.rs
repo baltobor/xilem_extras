@@ -23,6 +23,8 @@ use xilem::masonry::kurbo::{Axis, Point, Size};
 use xilem::masonry::layout::{LayoutSize, LenReq, Length, SizeDef};
 use xilem::masonry::properties::Gap;
 
+use crate::masonry::popup::Popup;
+
 use super::widget::{ContextMenuAction, ContextMenuWidget};
 
 /// Default dropdown background color.
@@ -38,6 +40,7 @@ const BORDER_COLOR: Color = Color::from_rgba8(0x50, 0x4E, 0x4A, 0xFF);
 pub struct ContextMenuDropdown {
     creator: WidgetId,
     children: Vec<WidgetPod<dyn Widget>>,
+    popup: Option<Popup>,
     bg_color: Color,
     border_color: Color,
 }
@@ -48,9 +51,17 @@ impl ContextMenuDropdown {
         Self {
             creator,
             children: Vec::new(),
+            popup: None,
             bg_color: BG_COLOR,
             border_color: BORDER_COLOR,
         }
+    }
+
+    /// Builder-style method to keep the menu inside the window. `position` is
+    /// the one the subwindow is created at.
+    pub fn with_position(mut self, position: Point) -> Self {
+        self.popup = Some(Popup::new(position));
+        self
     }
 
     /// Builder-style method to add a menu item widget.
@@ -156,6 +167,9 @@ impl Widget for ContextMenuDropdown {
         len_req: LenReq,
         cross_length: Option<Length>,
     ) -> Length {
+        if let Some(popup) = &mut self.popup {
+            popup.measure(ctx);
+        }
         let scale = 1.0;
         let gap = props.get::<Gap>(ctx.property_cache());
         let gap_length = gap.gap.dp(scale);
@@ -187,6 +201,9 @@ impl Widget for ContextMenuDropdown {
     }
 
     fn layout(&mut self, ctx: &mut LayoutCtx<'_>, props: &PropertiesRef<'_>, size: Size) {
+        if let Some(popup) = &mut self.popup {
+            popup.layout(ctx, size);
+        }
         let scale = 1.0;
         let gap = props.get::<Gap>(ctx.property_cache());
         let gap_length = gap.gap.dp(scale);

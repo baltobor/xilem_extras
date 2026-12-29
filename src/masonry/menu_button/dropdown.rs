@@ -23,6 +23,8 @@ use xilem::masonry::kurbo::{Axis, Point, Size};
 use xilem::masonry::layout::{LayoutSize, LenDef, LenReq, Length, SizeDef};
 use xilem::masonry::properties::Gap;
 
+use crate::masonry::popup::Popup;
+
 use super::widget::{MenuButton, MenuButtonPress, MenuItemData};
 
 /// Default dropdown background color.
@@ -46,6 +48,7 @@ pub struct MenuDropdown {
     pub(crate) submenu_layer_id: Option<SubwindowId>,
     /// Stored child sizes/positions for submenu placement.
     child_rects: Vec<(Point, Size)>,
+    popup: Option<Popup>,
     bg_color: Color,
     border_color: Color,
 }
@@ -60,9 +63,17 @@ impl MenuDropdown {
             hovered_submenu_index: None,
             submenu_layer_id: None,
             child_rects: Vec::new(),
+            popup: None,
             bg_color: BG_COLOR,
             border_color: BORDER_COLOR,
         }
+    }
+
+    /// Builder-style method to keep the menu inside the window. `position` is
+    /// the one the subwindow is created at.
+    pub fn with_position(mut self, position: Point) -> Self {
+        self.popup = Some(Popup::new(position));
+        self
     }
 
     /// Builder-style method to add a menu item widget.
@@ -213,8 +224,10 @@ impl Widget for MenuDropdown {
                         let mut submenu =
                             Self::build_submenu(ctx.widget_id(), self.creator, idx, children);
                         submenu.menu_dropdown_subwindow = ctx.subwindow_id();
-                        let submenu_pos = ctx.to_window(Point::ORIGIN)
+                        let menu_pos = ctx.to_window(Point::ORIGIN);
+                        let submenu_pos = menu_pos
                             + Point::new(ctx.border_box().size().width + 4.0, origin.y).to_vec2();
+                        submenu.popup = Some(Popup::new(submenu_pos).beside(menu_pos.x));
 
                         ctx.create_subwindow(
                             SubwindowType::Other,
@@ -276,6 +289,9 @@ impl Widget for MenuDropdown {
         len_req: LenReq,
         cross_length: Option<Length>,
     ) -> Length {
+        if let Some(popup) = &mut self.popup {
+            popup.measure(ctx);
+        }
         let scale = 1.0;
         let gap = props.get::<Gap>(ctx.property_cache());
         let gap_length = gap.gap.dp(scale);
@@ -307,6 +323,9 @@ impl Widget for MenuDropdown {
     }
 
     fn layout(&mut self, ctx: &mut LayoutCtx<'_>, props: &PropertiesRef<'_>, size: Size) {
+        if let Some(popup) = &mut self.popup {
+            popup.layout(ctx, size);
+        }
         let scale = 1.0;
         let gap = props.get::<Gap>(ctx.property_cache());
         let gap_length = gap.gap.dp(scale);
@@ -454,6 +473,7 @@ pub struct SubmenuDropdown {
     /// Index of this submenu in the `MenuButton`'s entries list.
     parent_index: usize,
     children: Vec<WidgetPod<dyn Widget>>,
+    popup: Option<Popup>,
     bg_color: Color,
     border_color: Color,
 }
@@ -466,6 +486,7 @@ impl SubmenuDropdown {
             menu_button_id,
             parent_index,
             children: Vec::new(),
+            popup: None,
             bg_color: BG_COLOR,
             border_color: BORDER_COLOR,
         }
@@ -571,6 +592,9 @@ impl Widget for SubmenuDropdown {
         len_req: LenReq,
         cross_length: Option<Length>,
     ) -> Length {
+        if let Some(popup) = &mut self.popup {
+            popup.measure(ctx);
+        }
         let scale = 1.0;
         let gap = props.get::<Gap>(ctx.property_cache());
         let gap_length = gap.gap.dp(scale);
@@ -602,6 +626,9 @@ impl Widget for SubmenuDropdown {
     }
 
     fn layout(&mut self, ctx: &mut LayoutCtx<'_>, props: &PropertiesRef<'_>, size: Size) {
+        if let Some(popup) = &mut self.popup {
+            popup.layout(ctx, size);
+        }
         let scale = 1.0;
         let gap = props.get::<Gap>(ctx.property_cache());
         let gap_length = gap.gap.dp(scale);

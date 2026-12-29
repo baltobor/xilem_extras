@@ -177,13 +177,10 @@ impl MenuButton {
         // any open dropdown's Layer::capture_pointer_event, which sees the
         // click is outside and calls dismiss(). Then our click handler runs.
 
-        let menu = Self::build_dropdown(ctx.widget_id(), &self.items);
+        let position = ctx.to_window(Point::ORIGIN) + Vec2::new(0., ctx.border_box().size().height);
+        let menu = Self::build_dropdown(ctx.widget_id(), &self.items).with_position(position);
 
-        ctx.create_subwindow(
-            SubwindowType::Other,
-            NewWidget::new(menu),
-            ctx.to_window(Point::ORIGIN) + Vec2::new(0., ctx.border_box().size().height),
-        );
+        ctx.create_subwindow(SubwindowType::Other, NewWidget::new(menu), position);
 
         *ACTIVE_MENU_BUTTON.lock().unwrap() = Some(ctx.widget_id());
     }

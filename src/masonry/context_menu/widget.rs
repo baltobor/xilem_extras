@@ -65,7 +65,7 @@ impl ContextMenuWidget {
             self.menu_layer_id = None;
         }
 
-        let mut menu = ContextMenuDropdown::new(ctx.widget_id());
+        let mut menu = ContextMenuDropdown::new(ctx.widget_id()).with_position(position);
         for label in &self.items {
             if label == "---" {
                 menu = menu.with_item(NewWidget::new(
